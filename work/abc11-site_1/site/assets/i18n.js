@@ -275,11 +275,21 @@
   function getLanguage() {
     let selected = localStorage.getItem(STORAGE_KEY);
     if (!selected && !sessionStorage.getItem(COUNTRY_LANGUAGE_KEY)) {
-      const koreanRegion = /(^|[-_])(KR|KP)([-_]|$)/i.test(navigator.language || '') ||
-        Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul';
-      selected = koreanRegion ? 'ko' : 'en';
-      localStorage.setItem(STORAGE_KEY, selected);
-      sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
+      selected = 'en';
+      sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, 'pending');
+      fetch('https://ipapi.co/json/', { cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null)
+        .then(location => {
+          if (localStorage.getItem(STORAGE_KEY)) return;
+          const language = location?.country_code === 'KR' ? 'ko' : 'en';
+          localStorage.setItem(STORAGE_KEY, language);
+          sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
+          applyTranslations();
+        })
+        .catch(() => {
+          if (!localStorage.getItem(STORAGE_KEY)) localStorage.setItem(STORAGE_KEY, 'en');
+          sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
+        });
     }
     return selected || 'en';
   }
@@ -328,7 +338,7 @@
     }
     const button = document.querySelector('.language-switcher');
     if (button) {
-      const markup = `<span class="language-option ${korean ? 'active' : ''}" data-lang="ko">한국어</span><span class="language-divider">|</span><span class="language-option ${!korean ? 'active' : ''}" data-lang="en">English</span>`;
+      const markup = `<span class="language-option ${korean ? 'active' : ''}" data-lang="ko" role="button" tabindex="0">한국어</span><span class="language-divider">|</span><span class="language-option ${!korean ? 'active' : ''}" data-lang="en" role="button" tabindex="0">English</span>`;
       if (button.innerHTML !== markup) button.innerHTML = markup;
       button.setAttribute('aria-label', korean ? '언어 선택' : 'Choose language');
     }
@@ -343,14 +353,22 @@
       const target = event.target.closest('[data-lang]');
       if (!target) return;
       localStorage.setItem(STORAGE_KEY, target.dataset.lang);
-      location.reload();
+      applyTranslations();
+    });
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const target = event.target.closest('[data-lang]');
+      if (!target) return;
+      event.preventDefault();
+      localStorage.setItem(STORAGE_KEY, target.dataset.lang);
+      applyTranslations();
     });
     const anchor = document.querySelector('.top-links.right, .hdr-top, header, body');
     anchor?.append(button);
     applyTranslations();
   }
 
-  window.PATZCOM_I18N = { apply: applyTranslations, setLanguage: (lang) => { localStorage.setItem(STORAGE_KEY, lang); location.reload(); }, getLanguage };
+  window.PATZCOM_I18N = { apply: applyTranslations, setLanguage: (lang) => { localStorage.setItem(STORAGE_KEY, lang); applyTranslations(); }, getLanguage };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSwitcher);
   else mountSwitcher();
   let scheduled = false;
