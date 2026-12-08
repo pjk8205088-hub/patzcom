@@ -1,3 +1,53 @@
+// Storefront UI text: English is the source; Korean is shown on the Korean storefront.
+const UI_KO = {
+  'All Products': '전체 상품',
+  'Your question': '질문 내용',
+  'Product': '상품',
+  'Post Question': '질문 등록',
+  'No questions yet. Be the first to ask.': '아직 질문이 없습니다. 첫 질문을 남겨 보세요.',
+  'Choose a product to view and ask questions.': '상품을 고르면 질문을 보고 남길 수 있습니다.',
+  'Category': '카테고리',
+  'Ask about a product before you buy': '구매 전 상품에 대해 질문하세요',
+  'All categories': '전체 카테고리',
+  'Video unavailable': '동영상을 사용할 수 없습니다',
+  'This product video is not embedded in the current catalog build.': '이 상품 동영상은 현재 카탈로그에 포함되어 있지 않습니다.',
+  'This product image could not be loaded.': '이 상품 이미지를 불러올 수 없습니다.',
+  'Taxes may apply. Final total is shown at checkout.': '세금이 부과될 수 있습니다. 최종 결제 금액은 결제 단계에서 표시됩니다.',
+  'Shipping, returns and payments': '배송, 반품 및 결제',
+  'Secure checkout': '안전 결제',
+  'Secure checkout is temporarily unavailable.': '안전 결제를 일시적으로 이용할 수 없습니다.',
+  'Questions are stored locally in this browser for now.': '질문은 현재 이 브라우저에만 저장됩니다.',
+  'Primary checkout': '기본 결제',
+  'Previous': '이전',
+  'Next': '다음',
+  'Pick a category, choose a product, and leave a question. Saved questions appear here for easy review.': '카테고리와 상품을 고른 뒤 질문을 남겨 주세요. 저장된 질문이 여기에 표시됩니다.',
+  'Pick a category, choose a product, and leave a question. Saved answers are shown on the page for easy review.': '카테고리와 상품을 고른 뒤 질문을 남겨 주세요. 저장된 답변이 페이지에 표시됩니다.',
+  'Payments': '결제',
+  'No results': '검색 결과가 없습니다',
+  'Image unavailable': '이미지를 사용할 수 없습니다',
+  'Enlarge image': '이미지 확대',
+  'Close image': '이미지 닫기',
+  'Check if this fits your vehicle': '내 차량에 맞는지 확인하세요',
+  'Buyer protected': '구매자 보호',
+  'Add your vehicle for a faster compatibility check.': '차량을 등록하면 호환성을 더 빠르게 확인할 수 있습니다.',
+  'Add vehicle': '차량 추가',
+  'Unable to send message.': '메시지를 보낼 수 없습니다.',
+  'Unable to restore saved cart.': '저장된 장바구니를 불러올 수 없습니다.',
+  'Sending...': '전송 중...',
+  'Send message': '메시지 보내기',
+  'Payverse checkout is temporarily unavailable.': 'Payverse 결제를 일시적으로 이용할 수 없습니다.',
+  'Payverse payment request could not be created.': 'Payverse 결제 요청을 만들 수 없습니다.',
+  'Payverse checkout was not completed.': 'Payverse 결제가 완료되지 않았습니다.',
+  'Cart was not saved to the server.': '장바구니를 서버에 저장하지 못했습니다.',
+  'Added ✓': '담김 ✓',
+  'Add to cart': '장바구니 담기',
+  'Please try again shortly.': '잠시 후 다시 시도해 주세요.',
+  'Payment configuration could not be loaded.': '결제 설정을 불러올 수 없습니다.',
+  'This question is tied to the current product.': '이 질문은 현재 상품과 연결되어 있습니다.',
+};
+function ui(en) {
+  return document.documentElement.lang === 'ko' && UI_KO[en] ? UI_KO[en] : en;
+}
 const R = window.ROOT || '';
 // Product and collection pages share this bundle, so load the language layer
 // here as well as on the storefront shell. This keeps detail-page text in sync
@@ -18,7 +68,7 @@ const saveCart = c => {
     const response = await fetch('/api/customer/cart', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) });
     if (!response.ok) throw new Error('Cart database save failed.');
   });
-  cartWrites.catch(() => { console.error('Cart was not saved to the server.'); });
+  cartWrites.catch(() => { console.error(''+ui('Cart was not saved to the server.')+''); });
 };
 const cartReady = fetch('/api/customer/cart').then(response => {
   if (!response.ok) throw new Error('Cart database unavailable.');
@@ -26,7 +76,7 @@ const cartReady = fetch('/api/customer/cart').then(response => {
 }).then(saved => {
   if (Object.keys(saved).length) { localStorage.setItem(CART_KEY, JSON.stringify(saved)); paintCount(); }
   else if (Object.keys(cart()).length) saveCart(cart());
-}).catch(() => console.error('Unable to restore saved cart.'));
+}).catch(() => console.error(''+ui('Unable to restore saved cart.')+''));
 function paintCount(){
   const n = Object.values(cart()).reduce((a,b)=>a+b,0);
   document.querySelectorAll('#cartcount').forEach(e=>e.textContent=n);
@@ -36,19 +86,19 @@ function initContactForm(){
   if(!form) return;
   const button = form.querySelector('button'); const ok = form.querySelector('.ok');
   form.addEventListener('submit', async (event) => {
-    event.preventDefault(); button.disabled = true; button.textContent = 'Sending...';
+    event.preventDefault(); button.disabled = true; button.textContent = ''+ui('Sending...')+'';
     try {
       const response = await fetch('/api/contact', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.fromEntries(new FormData(form))) });
-      const result = await response.json(); if(!response.ok) throw new Error(result.message || 'Unable to send message.');
+      const result = await response.json(); if(!response.ok) throw new Error(result.message || ''+ui('Unable to send message.')+'');
       ok.textContent = result.message; ok.style.display = 'block'; form.reset();
     } catch(error) { ok.textContent = error.message; ok.classList.add('error'); ok.style.display = 'block'; }
-    finally { button.disabled = false; button.textContent = 'Send message'; }
+    finally { button.disabled = false; button.textContent = ''+ui('Send message')+''; }
   });
 }
 function addToCart(id){
   const q = parseInt((document.getElementById('qty')||{}).value || 1) || 1;
   const c = cart(); c[id] = (c[id]||0)+q; saveCart(c);
-  const b = document.querySelector('.btn.add'); if(b){ b.textContent='Added ✓'; setTimeout(()=>b.textContent='Add to cart',1200); }
+  const b = document.querySelector('.btn.add'); if(b){ b.textContent=''+ui('Added ✓')+''; setTimeout(()=>b.textContent=''+ui('Add to cart')+'',1200); }
 }
 function setMain(el){
   document.getElementById('mainimg').src = el.src;
@@ -61,7 +111,7 @@ function enhanceGallery(){
   let selected = 0;
   const controls = document.createElement('div');
   controls.className = 'gallery-controls';
-  controls.innerHTML = '<button type="button" aria-label="Previous image" data-ko-aria-label="이전 이미지"><span class="bi-en">Previous</span><span class="bi-ko">이전</span></button><span aria-live="polite"></span><button type="button" aria-label="Next image" data-ko-aria-label="다음 이미지"><span class="bi-en">Next</span><span class="bi-ko">다음</span></button><button type="button"><span class="bi-en">Enlarge image</span><span class="bi-ko">이미지 확대</span></button>';
+  controls.innerHTML = '<button type="button" aria-label="'+ui('Previous')+' image" data-ko-aria-label="이전 이미지"><span class="bi-en">'+ui('Previous')+'</span><span class="bi-ko">이전</span></button><span aria-live="polite"></span><button type="button" aria-label="'+ui('Next')+' image" data-ko-aria-label="다음 이미지"><span class="bi-en">'+ui('Next')+'</span><span class="bi-ko">다음</span></button><button type="button"><span class="bi-en">'+ui('Enlarge image')+'</span><span class="bi-ko">이미지 확대</span></button>';
   main.parentElement.after(controls);
   const select = (index) => {
     selected = (index + thumbs.length) % thumbs.length;
@@ -83,7 +133,7 @@ function enhanceGallery(){
   buttons[1].onclick = () => select(selected + 1);
   const dialog = document.createElement('dialog');
   dialog.className = 'gallery-dialog';
-  dialog.innerHTML = '<button type="button" autofocus>Close image</button><img alt="">';
+  dialog.innerHTML = '<button type="button" autofocus>'+ui('Close image')+'</button><img alt="">';
   document.body.append(dialog);
   buttons[2].onclick = () => {
     dialog.querySelector('img').src = main.src;
@@ -126,8 +176,8 @@ function initSearch(){
     const v = q.value.trim().toLowerCase();
     if(v.length<2){ box.style.display='none'; return; }
     const hits = PRODUCTS.filter(p=>(p.title+' '+p.vendor+' '+p.type+' '+p.tags.join(' ')).toLowerCase().includes(v)).slice(0,8);
-    box.innerHTML = hits.length ? hits.map(p=>`<a href="${R}products/${p.handle}.html"><img loading="lazy" decoding="async" src="${p.images[0]||''}"><span>${p.title}</span><b style="margin-left:auto">${p.price?money(p.price):''}</b></a>`).join('')
-      : '<a><span>No results</span></a>';
+    box.innerHTML = hits.length ? hits.map(p=>`<a href="${R}products/${p.handle}.html"><img loading="lazy" decoding="async" src="${p.images[0]||''}"><span>${productTitleFor(p)}</span><b style="margin-left:auto">${p.price?money(p.price):''}</b></a>`).join('')
+      : '<a><span>'+ui('No results')+'</span></a>';
     box.style.display='block';
   });
   document.addEventListener('click', e=>{ if(!e.target.closest('.hdr')) box.style.display='none'; });
@@ -173,11 +223,11 @@ function initMarketplaceHome(){
     `<button class="category-link active" data-category="" type="button">All products <span>(${PRODUCTS.length})</span></button>`,
     ...categories.map((category) => {
       const count = PRODUCTS.filter((product) => (product.type || 'All Products') === category).length;
-      return `<button class="category-link" data-category="${escapeHtml(category)}" type="button">${escapeHtml(category)} <span>(${count})</span></button>`;
+      return `<button class="category-link" data-category="${escapeHtml(category)}" type="button">${escapeHtml(typeLabel(category))} <span>(${count})</span></button>`;
     }),
   ].join('');
   if(headerCategory){
-    headerCategory.replaceChildren(new Option('All categories',''), ...categories.map((category)=>new Option(category,category)));
+    headerCategory.replaceChildren(new Option(''+ui('All categories')+'',''), ...categories.map((category)=>new Option(typeLabel(category),category)));
   }
   if(searchInput) searchInput.placeholder=`Search all ${PRODUCTS.length.toLocaleString('en-US')} products`;
   if(vehicleMakes){
@@ -194,12 +244,12 @@ function initMarketplaceHome(){
     featuredCategories.innerHTML=categoryLeaders.map(({category,products})=>{
       const product=products.find((item)=>item.images?.[0])||products[0];
       const image=product?.images?.[0]||imgFallback;
-      return `<button class="featured-category-card" type="button" data-category="${escapeHtml(category)}" aria-label="Browse ${escapeHtml(category)}, ${products.length} products"><img loading="lazy" src="${escapeHtml(image)}" alt=""><span>${escapeHtml(category)}</span><small>${products.length.toLocaleString('en-US')} items</small></button>`;
+      return `<button class="featured-category-card" type="button" data-category="${escapeHtml(category)}" aria-label="Browse ${escapeHtml(typeLabel(category))}, ${products.length} products"><img loading="lazy" src="${escapeHtml(image)}" alt=""><span>${escapeHtml(typeLabel(category))}</span><small>${products.length.toLocaleString('en-US')} items</small></button>`;
     }).join('');
   }
   if(featuredItems){
     const showcase=PRODUCTS.filter((product)=>product.available!==false && product.images?.[0]).slice(0,3);
-    featuredItems.innerHTML=showcase.map((product)=>`<a class="featured-item-card" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(product.images[0])}" alt="${escapeHtml(product.title)}"><div class="featured-item-copy"><strong>${escapeHtml(productTitleFor(product))}</strong><span>${money(Number(product.price||0))}</span><small>${escapeHtml(product.vendor||'PATZCOM')} · Buy it now</small></div></a>`).join('');
+    featuredItems.innerHTML=showcase.map((product)=>`<a class="featured-item-card" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(product.images[0])}" alt="${escapeHtml(productTitleFor(product))}"><div class="featured-item-copy"><strong>${escapeHtml(productTitleFor(product))}</strong><span>${money(Number(product.price||0))}</span><small>${escapeHtml(product.vendor||'PATZCOM')} · Buy it now</small></div></a>`).join('');
   }
 
   const saveStoreButton=document.getElementById('save-store');
@@ -267,9 +317,9 @@ function initMarketplaceHome(){
         const image = product.images?.[0] || imgFallback;
         const price = money(Number(product.price || 0));
         return `<article class="market-product-card">
-          <a class="market-row-img" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(product.title)}"></a>
+          <a class="market-row-img" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(image)}" alt="${escapeHtml(productTitleFor(product))}"></a>
           <div class="market-row-body">
-            <h3><a href="${productHref(product)}">${escapeHtml(product.title)}</a></h3>
+            <h3><a href="${productHref(product)}">${escapeHtml(productTitleFor(product))}</a></h3>
             <div class="market-price">${price}</div>
           </div>
         </article>`;
@@ -298,7 +348,7 @@ function initMarketplaceHome(){
   // Both category controls open the actual product categories, including on mobile.
   const categoryPanel = document.createElement('dialog');
   categoryPanel.style.cssText = 'max-width:560px;width:calc(100% - 32px);max-height:80vh;border:1px solid #ddd;border-radius:16px;padding:20px;background:white;color:#111;';
-  categoryPanel.innerHTML = '<button type="button" data-close style="float:right;padding:10px" aria-label="Close">×</button><h2>Categories / 제품군</h2>' + categories.map(category => `<button type="button" data-category="${escapeHtml(category)}" style="display:block;width:100%;padding:14px;text-align:left;background:white;color:#111;border:0;border-bottom:1px solid #eee">${escapeHtml(category)}</button>`).join('');
+  categoryPanel.innerHTML = '<button type="button" data-close style="float:right;padding:10px" aria-label="Close">×</button><h2>Categories / 제품군</h2>' + categories.map(category => `<button type="button" data-category="${escapeHtml(category)}" style="display:block;width:100%;padding:14px;text-align:left;background:white;color:#111;border:0;border-bottom:1px solid #eee">${escapeHtml(typeLabel(category))}</button>`).join('');
   document.body.append(categoryPanel);
   document.querySelectorAll('.cat-toggle,.store-category-trigger').forEach(button => {
     button.removeAttribute('onclick');
@@ -363,7 +413,7 @@ function initAboutStorePage(){
   const queryInput=document.getElementById('q');
   const inlineInput=document.getElementById('about-search-input');
   const categorySelect=document.getElementById('header-search-category');
-  if(categorySelect){const categories=[...new Set(PRODUCTS.map((product)=>product.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b));categorySelect.replaceChildren(new Option('All categories',''),...categories.map((category)=>new Option(category,category)));}
+  if(categorySelect){const categories=[...new Set(PRODUCTS.map((product)=>product.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b));categorySelect.replaceChildren(new Option(''+ui('All categories')+'',''),...categories.map((category)=>new Option(typeLabel(category),category)));}
   const goToResults=()=>{const query=(inlineInput?.value||queryInput?.value||'').trim();if(query)window.location.href=`${R}index.html?q=${encodeURIComponent(query)}#all-items`;};
   inlineInput?.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();goToResults();}});
   document.getElementById('header-search-btn')?.addEventListener('click',goToResults);
@@ -379,7 +429,7 @@ function renderCart(){
     const p = PRODUCTS.find(x=>x.id===id); if(!p) return '';
     total += (p.price||0)*c[id];
     return `<div class="crow"><img loading="lazy" decoding="async" src="${p.images[0]||''}">
-      <div><a href="${R}products/${p.handle}.html">${p.title}</a><div class="vendor">${p.vendor}</div></div>
+      <div><a href="${R}products/${p.handle}.html">${productTitleFor(p)}</a><div class="vendor">${p.vendor}</div></div>
       <div>${money(p.price||0)}</div>
       <input type="number" min="1" value="${c[id]}" onchange="setQty('${id}',this.value)">
       <button class="rm" onclick="setQty('${id}',0)">×</button></div>`;
@@ -393,6 +443,23 @@ function renderCart(){
 function setQty(id,v){ const c=cart(); v=parseInt(v)||0; if(v<=0) delete c[id]; else c[id]=v; saveCart(c); renderCart(); }
 
 // Product names for plain-text controls (select options) follow the active language.
+const TYPE_KO = {
+  'Brake Calipers & Brackets': '브레이크 캘리퍼 및 브래킷', 'Exhaust System Kits': '배기 시스템 키트',
+  'Shocks, Struts & Assemblies': '쇼크·스트럿 및 어셈블리', 'Brake Pads': '브레이크 패드',
+  'Body Moldings & Trims': '차체 몰딩 및 장식', 'Leaf & Coil Springs': '판스프링 및 코일스프링',
+  'Lift Coilover Suspension Kit': '리프트 코일오버 서스펜션 킷', 'Brake Disc Rotors': '브레이크 디스크 로터',
+  'Shock & Strut Mounts': '쇼크·스트럿 마운트', 'Sway Bars, Links & Bushings': '스웨이바·링크·부싱',
+  'Other': '기타', 'Manifolds & Headers': '매니폴드 및 헤더', 'Exhaust Pipes & Tips': '배기 파이프 및 팁',
+  'Other Brake Parts': '기타 브레이크 부품', 'Fuel Doors & Components': '연료 도어 및 부품',
+  'Other Exterior Parts & Accessories': '기타 외장 부품 및 액세서리', 'Lowering Springs': '로워링 스프링',
+  'ECUs & Computer Modules': 'ECU 및 컴퓨터 모듈', 'Door Handles': '도어 핸들', 'Trim': '트림',
+  'Brake Hoses, Lines & Fittings': '브레이크 호스 및 라인', 'Switches & Controls': '스위치 및 컨트롤',
+  'Shift Knobs': '기어 노브', 'Coilovers': '코일오버', 'Lift Kits & Parts': '리프트 킷 및 부품', 'Lower Kits & Parts': '로워 킷 및 부품',
+  'All Products': '전체 상품',
+};
+function typeLabel(type) {
+  return document.documentElement.lang === 'ko' && TYPE_KO[type] ? TYPE_KO[type] : type;
+}
 function productTitleFor(product) {
   const korean = document.documentElement.lang === 'ko';
   return korean && product.titleKo ? product.titleKo : product.title;
@@ -413,7 +480,7 @@ function setPaymentStatus(message, kind = ''){
 function loadPaymentConfig(){
   if(!paymentConfigPromise){
     paymentConfigPromise = fetch(`${R}api/payments/config`, { cache:'no-store' }).then((response) => {
-      if(!response.ok) throw new Error('Payment configuration could not be loaded.');
+      if(!response.ok) throw new Error(''+ui('Payment configuration could not be loaded.')+'');
       return response.json();
     });
   }
@@ -470,7 +537,7 @@ function isKoreanCheckout(){
 }
 
 function paymentFailureHtml(title, error){
-  const message = String(error?.message || 'Please try again shortly.').replace(/[&<>\"]/g, (value) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[value]));
+  const message = String(error?.message || ''+ui('Please try again shortly.')+'').replace(/[&<>\"]/g, (value) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[value]));
   return `<div class="payment-unavailable"><strong>${title}</strong><span>${message}</span></div>`;
 }
 
@@ -487,7 +554,7 @@ async function mountPayverse(container, items, config){
   }
   const response = await fetch(`${R}api/payverse/request`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ items }) });
   const payload = await response.json();
-  if(!response.ok || !payload.orderId) throw new Error(payload.message || 'Payverse payment request could not be created.');
+  if(!response.ok || !payload.orderId) throw new Error(payload.message || ''+ui('Payverse payment request could not be created.')+'');
   const payVerse = await loadPayverseSdk(payload.sdk);
   container.innerHTML = `<button type="button" class="payverse-checkout-btn">${korean ? 'Payverse로 결제' : 'Pay with Payverse'}</button><small class="payment-provider-note">${korean ? '해외 카드 결제 · USD' : 'U.S. checkout · USD'}</small>`;
   container.querySelector('button').addEventListener('click', () => {
@@ -497,7 +564,7 @@ async function mountPayverse(container, items, config){
       returnUrl: payload.returnUrl, webhookUrl: payload.webhookUrl, sign: payload.sign, customerId: '', mallReserved: '', billkeyReq: 'N',
     }, (result) => {
       if(String(result?.resultStatus || '').toUpperCase() === 'SUCCESS') location.href = `${R}payment-success.html?provider=payverse&order_id=${encodeURIComponent(result.orderId || payload.orderId)}`;
-      else setPaymentStatus(result?.resultMessage || 'Payverse checkout was not completed.', 'error');
+      else setPaymentStatus(result?.resultMessage || ''+ui('Payverse checkout was not completed.')+'', 'error');
     });
   });
 }
@@ -551,7 +618,7 @@ async function mountPayments(total){
     paypalEl.innerHTML = '';
     stripeEl.innerHTML = '';
     if(payverseEl) await mountPayverse(payverseEl, items, config).catch((error) => {
-      payverseEl.innerHTML = paymentFailureHtml('Payverse checkout is temporarily unavailable.', error);
+      payverseEl.innerHTML = paymentFailureHtml(''+ui('Payverse checkout is temporarily unavailable.')+'', error);
     });
     if(!LEGACY_CARD_CHECKOUT_ENABLED) return;
     if(config.paypal?.enabled && config.paypal.clientId){
@@ -584,7 +651,7 @@ async function mountPayments(total){
     }
 
     if(config.stripe?.enabled){
-      stripeEl.innerHTML = '<button class="stripe-checkout-btn" type="button"><span class="stripe-mark">S</span><span>Pay with card</span><small>Secure checkout by Stripe</small></button>';
+      stripeEl.innerHTML = '<button class="stripe-checkout-btn" type="button"><span class="stripe-mark">S</span><span>Pay with card</span><small>'+ui('Secure checkout')+' by Stripe</small></button>';
       stripeEl.querySelector('button').addEventListener('click', async (event) => {
         const button = event.currentTarget;
         button.disabled = true;
@@ -605,7 +672,7 @@ async function mountPayments(total){
       stripeEl.innerHTML = '<div class="payment-unavailable"><strong>Stripe card checkout is ready to activate.</strong><span>Add STRIPE_SECRET_KEY in Railway to enable secure Visa, Mastercard, and American Express checkout.</span></div>';
     }
   } catch(error) {
-    paypalEl.innerHTML = '<div class="payment-unavailable"><strong>Secure checkout is temporarily unavailable.</strong><span>Please try again shortly or contact PATZCOM support.</span></div>';
+    paypalEl.innerHTML = '<div class="payment-unavailable"><strong>'+ui(''+ui('Secure checkout')+' is temporarily unavailable.')+'</strong><span>Please try again shortly or contact PATZCOM support.</span></div>';
     stripeEl.innerHTML = '';
     setPaymentStatus(error.message, 'error');
   }
@@ -663,7 +730,7 @@ function initQandA(){
       </label>
       <div class="qa-actions">
         <button class="btn add" id="qa-submit" type="button">Post Question</button>
-        <p class="muted" id="qa-hint">${pageMode === 'product' ? 'This question is tied to the current product.' : 'Questions are stored locally in this browser for now.'}</p>
+        <p class="muted" id="qa-hint">${pageMode === 'product' ? ''+ui('This question is tied to the current product.')+'' : ''+ui('Questions are stored locally in this browser for now.')+''}</p>
       </div>
       <div class="qa-list" id="qa-list"></div>
     </section>
@@ -697,8 +764,8 @@ function initQandA(){
           <div class="qa-q">${escapeHtml(q.text)}</div>
           <div class="qa-meta">Asked ${escapeHtml(q.date)}</div>
         </article>
-      `).join('') : '<div class="qa-empty">No questions yet. Be the first to ask.</div>'}
-    ` : '<div class="qa-empty">Choose a product to view and ask questions.</div>';
+      `).join('') : '<div class="qa-empty">'+ui('No questions yet. Be the first to ask.')+'</div>'}
+    ` : '<div class="qa-empty">'+ui('Choose a product to view and ask questions.')+'</div>';
   }
 
   categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));
@@ -729,7 +796,7 @@ function installImageFallbacks(){
     if(img.dataset.fallbackApplied) return;
     img.dataset.fallbackApplied = '1';
     img.src = imgFallback;
-    img.alt = img.alt || 'Image unavailable';
+    img.alt = img.alt || ''+ui('Image unavailable')+'';
     img.style.objectFit = 'cover';
   }, true);
 }
@@ -785,7 +852,7 @@ function initProductPurchaseUI(){
 
   const price = buy.querySelector('.price.big');
   if(price && !buy.querySelector('.tax-note')){
-    price.insertAdjacentHTML('afterend', '<div class="tax-note">Taxes may apply. Final total is shown at checkout.</div>');
+    price.insertAdjacentHTML('afterend', '<div class="tax-note">'+ui('Taxes may apply. Final total is shown at checkout.')+'</div>');
   }
 
   if(!buy.querySelector('.pay-panel')){
@@ -919,8 +986,8 @@ function initQandAFromGeneratedPage(){
           <div class="qa-q">${escapeHtml(q.text)}</div>
           <div class="qa-meta">Asked ${escapeHtml(q.date)}</div>
         </article>
-      `).join('') : '<div class="qa-empty">No questions yet. Be the first to ask.</div>'}
-    ` : '<div class="qa-empty">Choose a product to view and ask questions.</div>';
+      `).join('') : '<div class="qa-empty">'+ui('No questions yet. Be the first to ask.')+'</div>'}
+    ` : '<div class="qa-empty">'+ui('Choose a product to view and ask questions.')+'</div>';
   }
 
   categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));

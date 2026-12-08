@@ -404,7 +404,8 @@
       const target = event.target.closest('[data-lang]');
       if (!target) return;
       localStorage.setItem(STORAGE_KEY, target.dataset.lang);
-      applyTranslations();
+      // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
+      location.reload();
     });
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -412,7 +413,8 @@
       if (!target) return;
       event.preventDefault();
       localStorage.setItem(STORAGE_KEY, target.dataset.lang);
-      applyTranslations();
+      // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
+      location.reload();
     });
     const anchor = document.querySelector('.top-links.right, .hdr-top, header, body');
     anchor?.append(button);
