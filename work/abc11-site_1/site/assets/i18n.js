@@ -306,6 +306,19 @@
     }, result);
   }
 
+  const originals = new WeakMap();
+  // Returns the text to show for `current` in the chosen language. The English
+  // source is kept per node; if the page changed the node itself, it becomes the new source.
+  function localize(owner, key, current, korean) {
+    let store = originals.get(owner);
+    if (!store) { store = new Map(); originals.set(owner, store); }
+    let entry = store.get(key);
+    if (!entry || entry.applied !== current) entry = { original: current };
+    const next = korean ? translateString(entry.original) : entry.original;
+    store.set(key, { original: entry.original, applied: next });
+    return next;
+  }
+
   function applyTranslations() {
     const korean = getLanguage() === 'ko';
     document.documentElement.lang = korean ? 'ko' : 'en';
@@ -318,24 +331,29 @@
     } else {
       document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => node.setAttribute('placeholder', translations[node.getAttribute('data-i18n-placeholder')] || node.getAttribute('data-i18n-placeholder')));
     }
-    if (korean) {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const nodes = [];
-      while (walker.nextNode()) nodes.push(walker.currentNode);
-      nodes.forEach((node) => {
-        if (node.parentElement?.closest('script,style,textarea,[data-no-translate]')) return;
-        const next = translateString(node.nodeValue || '');
-        if (next !== node.nodeValue) node.nodeValue = next;
+    // Text and attributes are localized in both directions: the English source is
+    // remembered, so switching back from Korean restores the English page.
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      if (node.parentElement?.closest('script,style,textarea,[data-no-translate]')) return;
+      const current = node.nodeValue || '';
+      const next = localize(node, 'text', current, korean);
+      if (next !== current) node.nodeValue = next;
+    });
+    document.querySelectorAll('img[alt], input[placeholder], textarea[placeholder], [aria-label], meta[name="description"]').forEach((node) => {
+      const attributes = node.matches('meta') ? ['content'] : ['alt','placeholder','aria-label'];
+      attributes.forEach((attribute) => {
+        const current = node.getAttribute(attribute);
+        if (!current) return;
+        const next = localize(node, attribute, current, korean);
+        if (next !== current) node.setAttribute(attribute, next);
       });
-      document.querySelectorAll('img[alt], input[placeholder], textarea[placeholder], [aria-label], meta[name="description"]').forEach((node) => {
-        const attributes = node.matches('meta') ? ['content'] : ['alt','placeholder','aria-label'];
-        attributes.forEach((attribute) => {
-          const original = node.getAttribute(attribute);
-          if (original) node.setAttribute(attribute, translateString(original));
-        });
-      });
-      document.title = translateString(document.title);
-    }
+    });
+    const currentTitle = document.title;
+    const nextTitle = localize(document, 'title', currentTitle, korean);
+    if (nextTitle !== currentTitle) document.title = nextTitle;
     const button = document.querySelector('.language-switcher');
     if (button) {
       const markup = `<span class="language-option ${korean ? 'active' : ''}" data-lang="ko" role="button" tabindex="0">한국어</span><span class="language-divider">|</span><span class="language-option ${!korean ? 'active' : ''}" data-lang="en" role="button" tabindex="0">English</span>`;
