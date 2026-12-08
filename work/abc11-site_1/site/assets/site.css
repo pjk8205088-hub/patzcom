@@ -911,3 +911,6 @@ body.about-white-page .ftr{background:#fff;color:#191919;border-top:1px solid #d
 .payverse-checkout-btn{width:100%;min-height:52px;border:0;border-radius:10px;background:#111827;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:0 20px}.payverse-checkout-btn:hover{background:#000}
 @media(max-width:640px){.payment-button-row{grid-template-columns:1fr}}
 .payment-provider-note{display:block;margin-top:8px;color:#64748b;text-align:center;font-size:12px}
+
+/* Korean storefront: hide the English purchase-benefit chips on every page. */
+html[lang="ko"] .trust-row { display: none; }
