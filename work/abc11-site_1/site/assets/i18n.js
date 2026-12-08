@@ -273,25 +273,25 @@
   // choice is persisted so every later page, including product detail pages,
   // opens in the selected language.
   function getLanguage() {
-    let selected = localStorage.getItem(STORAGE_KEY);
-    if (!selected && !sessionStorage.getItem(COUNTRY_LANGUAGE_KEY)) {
-      selected = 'en';
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return saved;
+    // First visit: use the browser language as a provisional choice, then ask the
+    // country lookup. A failed lookup is not saved, so the next page tries again.
+    const provisional = (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+    if (!sessionStorage.getItem(COUNTRY_LANGUAGE_KEY)) {
       sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, 'pending');
       fetch('https://ipapi.co/json/', { cache: 'no-store' })
-        .then(response => response.ok ? response.json() : null)
+        .then(response => response.ok ? response.json() : Promise.reject(new Error('lookup failed')))
         .then(location => {
+          if (!location?.country_code) throw new Error('no country');
           if (localStorage.getItem(STORAGE_KEY)) return;
-          const language = location?.country_code === 'KR' ? 'ko' : 'en';
-          localStorage.setItem(STORAGE_KEY, language);
+          localStorage.setItem(STORAGE_KEY, location.country_code === 'KR' ? 'ko' : 'en');
           sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
           applyTranslations();
         })
-        .catch(() => {
-          if (!localStorage.getItem(STORAGE_KEY)) localStorage.setItem(STORAGE_KEY, 'en');
-          sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
-        });
+        .catch(() => { sessionStorage.removeItem(COUNTRY_LANGUAGE_KEY); });
     }
-    return selected || 'en';
+    return provisional;
   }
 
   function translateString(value) {
