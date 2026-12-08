@@ -61,7 +61,7 @@ function enhanceGallery(){
   let selected = 0;
   const controls = document.createElement('div');
   controls.className = 'gallery-controls';
-  controls.innerHTML = '<button type="button" aria-label="Previous image">Previous</button><span aria-live="polite"></span><button type="button" aria-label="Next image">Next</button><button type="button">Enlarge image</button>';
+  controls.innerHTML = '<button type="button" aria-label="Previous image" data-ko-aria-label="이전 이미지"><span class="bi-en">Previous</span><span class="bi-ko">이전</span></button><span aria-live="polite"></span><button type="button" aria-label="Next image" data-ko-aria-label="다음 이미지"><span class="bi-en">Next</span><span class="bi-ko">다음</span></button><button type="button"><span class="bi-en">Enlarge image</span><span class="bi-ko">이미지 확대</span></button>';
   main.parentElement.after(controls);
   const select = (index) => {
     selected = (index + thumbs.length) % thumbs.length;
@@ -199,7 +199,7 @@ function initMarketplaceHome(){
   }
   if(featuredItems){
     const showcase=PRODUCTS.filter((product)=>product.available!==false && product.images?.[0]).slice(0,3);
-    featuredItems.innerHTML=showcase.map((product)=>`<a class="featured-item-card" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(product.images[0])}" alt="${escapeHtml(product.title)}"><div class="featured-item-copy"><strong>${escapeHtml(product.title)}</strong><span>${money(Number(product.price||0))}</span><small>${escapeHtml(product.vendor||'PATZCOM')} · Buy it now</small></div></a>`).join('');
+    featuredItems.innerHTML=showcase.map((product)=>`<a class="featured-item-card" href="${productHref(product)}"><img loading="lazy" src="${escapeHtml(product.images[0])}" alt="${escapeHtml(product.title)}"><div class="featured-item-copy"><strong>${escapeHtml(productTitleFor(product))}</strong><span>${money(Number(product.price||0))}</span><small>${escapeHtml(product.vendor||'PATZCOM')} · Buy it now</small></div></a>`).join('');
   }
 
   const saveStoreButton=document.getElementById('save-store');
@@ -391,6 +391,12 @@ function renderCart(){
   mountPayments(total);
 }
 function setQty(id,v){ const c=cart(); v=parseInt(v)||0; if(v<=0) delete c[id]; else c[id]=v; saveCart(c); renderCart(); }
+
+// Product names for plain-text controls (select options) follow the active language.
+function productTitleFor(product) {
+  const korean = document.documentElement.lang === 'ko';
+  return korean && product.titleKo ? product.titleKo : product.title;
+}
 
 let paymentConfigPromise;
 function paymentItems(){
@@ -671,7 +677,7 @@ function initQandA(){
 
   function optionsForCategory(category){
     const filtered = category ? products.filter(p => p.type === category) : products;
-    productEl.innerHTML = filtered.map(p => `<option value="${escapeHtml(p.handle)}">${escapeHtml(p.title)}</option>`).join('');
+    productEl.innerHTML = filtered.map(p => `<option value="${escapeHtml(p.handle)}">${escapeHtml(productTitleFor(p))}</option>`).join('');
     if(presetHandle && filtered.some(p => p.handle === presetHandle)) productEl.value = presetHandle;
     if(!productEl.value && filtered[0]) productEl.value = filtered[0].handle;
     renderQuestions();
@@ -683,7 +689,7 @@ function initQandA(){
     const qs = JSON.parse(localStorage.getItem(qaKey(handle)) || '[]');
     listEl.innerHTML = product ? `
       <div class="qa-product-title">
-        <strong>${escapeHtml(product.title)}</strong>
+        <strong>${escapeHtml(productTitleFor(product))}</strong>
         <span>${escapeHtml(product.type)}</span>
       </div>
       ${qs.length ? qs.map(q => `
@@ -696,6 +702,7 @@ function initQandA(){
   }
 
   categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));
+  window.addEventListener('patzcom-language-change', () => optionsForCategory(categoryEl.value));
   productEl.addEventListener('change', renderQuestions);
   submitEl.addEventListener('click', () => {
     const text = questionEl.value.trim();
@@ -892,7 +899,7 @@ function initQandAFromGeneratedPage(){
 
   function optionsForCategory(category){
     const filtered = category ? products.filter(p => p.type === category) : products;
-    productEl.innerHTML = filtered.map(p => `<option value="${escapeHtml(p.handle)}">${escapeHtml(p.title)}</option>`).join('');
+    productEl.innerHTML = filtered.map(p => `<option value="${escapeHtml(p.handle)}">${escapeHtml(productTitleFor(p))}</option>`).join('');
     if(presetHandle && filtered.some(p => p.handle === presetHandle)) productEl.value = presetHandle;
     if(!productEl.value && filtered[0]) productEl.value = filtered[0].handle;
     renderQuestions();
@@ -904,7 +911,7 @@ function initQandAFromGeneratedPage(){
     const qs = JSON.parse(localStorage.getItem(qaKey(handle)) || '[]');
     listEl.innerHTML = product ? `
       <div class="qa-product-title">
-        <strong>${escapeHtml(product.title)}</strong>
+        <strong>${escapeHtml(productTitleFor(product))}</strong>
         <span>${escapeHtml(product.type)}</span>
       </div>
       ${qs.length ? qs.map(q => `
@@ -917,6 +924,7 @@ function initQandAFromGeneratedPage(){
   }
 
   categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));
+  window.addEventListener('patzcom-language-change', () => optionsForCategory(categoryEl.value));
   productEl.addEventListener('change', renderQuestions);
   submitEl.addEventListener('click', () => {
     const text = questionEl.value.trim();

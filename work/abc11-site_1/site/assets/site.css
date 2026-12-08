@@ -914,3 +914,9 @@ body.about-white-page .ftr{background:#fff;color:#191919;border-top:1px solid #d
 
 /* Korean storefront: hide the English purchase-benefit chips on every page. */
 html[lang="ko"] .trust-row { display: none; }
+
+/* Bilingual storefront: generated pages contain Korean and English text, and only the active language is shown. */
+html[lang="ko"] .bi-en{display:none}
+html:not([lang="ko"]) .bi-ko{display:none}
+html:not([lang="ko"]) .pay-kr{display:none}
+.spec-list{margin:12px 0 0;padding-left:20px;line-height:1.9}

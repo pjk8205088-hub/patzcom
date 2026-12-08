@@ -322,6 +322,15 @@
   function applyTranslations() {
     const korean = getLanguage() === 'ko';
     document.documentElement.lang = korean ? 'ko' : 'en';
+    if (document.documentElement.dataset.announcedLang !== (korean ? 'ko' : 'en')) {
+      document.documentElement.dataset.announcedLang = korean ? 'ko' : 'en';
+      window.dispatchEvent(new CustomEvent('patzcom-language-change', { detail: { lang: korean ? 'ko' : 'en' } }));
+    }
+    if (document.body?.dataset.bilingual) {
+      applyBilingualAttributes(korean);
+      updateSwitcher(korean);
+      return;
+    }
     document.querySelectorAll('[data-i18n]').forEach((node) => {
       const key = node.getAttribute('data-i18n');
       if (key) node.textContent = korean ? (translations[key] || key) : key;
@@ -354,12 +363,36 @@
     const currentTitle = document.title;
     const nextTitle = localize(document, 'title', currentTitle, korean);
     if (nextTitle !== currentTitle) document.title = nextTitle;
+    updateSwitcher(korean);
+  }
+
+  function updateSwitcher(korean) {
     const button = document.querySelector('.language-switcher');
     if (button) {
       const markup = `<span class="language-option ${korean ? 'active' : ''}" data-lang="ko" role="button" tabindex="0">한국어</span><span class="language-divider">|</span><span class="language-option ${!korean ? 'active' : ''}" data-lang="en" role="button" tabindex="0">English</span>`;
       if (button.innerHTML !== markup) button.innerHTML = markup;
       button.setAttribute('aria-label', korean ? '언어 선택' : 'Choose language');
     }
+  }
+
+  // Generated storefront pages carry both languages in the markup (see the
+  // data-ko-* attributes), so only attributes and the document title change here.
+  const originalAttributes = new WeakMap();
+  let originalDocumentTitle = null;
+  function applyBilingualAttributes(korean) {
+    if (originalDocumentTitle === null) originalDocumentTitle = document.title;
+    const koTitle = document.documentElement.getAttribute('data-title-ko');
+    document.title = korean && koTitle ? koTitle : originalDocumentTitle;
+    document.querySelectorAll('[data-ko-alt],[data-ko-placeholder],[data-ko-aria-label]').forEach((node) => {
+      ['alt', 'placeholder', 'aria-label'].forEach((attribute) => {
+        const ko = node.getAttribute(`data-ko-${attribute}`);
+        if (ko === null) return;
+        if (!originalAttributes.has(node)) originalAttributes.set(node, {});
+        const store = originalAttributes.get(node);
+        if (store[attribute] === undefined) store[attribute] = node.getAttribute(attribute) || '';
+        node.setAttribute(attribute, korean ? ko : store[attribute]);
+      });
+    });
   }
 
   function mountSwitcher() {
