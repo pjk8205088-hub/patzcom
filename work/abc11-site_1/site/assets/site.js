@@ -1,5 +1,6 @@
 // Storefront UI text: English is the source; Korean is shown on the Korean storefront.
 const UI_KO = {
+  'Categories':'제품군',
   'All Products': '전체 상품',
   'Your question': '질문 내용',
   'Product': '상품',
@@ -348,7 +349,7 @@ function initMarketplaceHome(){
   // Both category controls open the actual product categories, including on mobile.
   const categoryPanel = document.createElement('dialog');
   categoryPanel.style.cssText = 'max-width:560px;width:calc(100% - 32px);max-height:80vh;border:1px solid #ddd;border-radius:16px;padding:20px;background:white;color:#111;';
-  categoryPanel.innerHTML = '<button type="button" data-close style="float:right;padding:10px" aria-label="Close">×</button><h2>Categories / 제품군</h2>' + categories.map(category => `<button type="button" data-category="${escapeHtml(category)}" style="display:block;width:100%;padding:14px;text-align:left;background:white;color:#111;border:0;border-bottom:1px solid #eee">${escapeHtml(typeLabel(category))}</button>`).join('');
+  categoryPanel.innerHTML = '<button type="button" data-close style="float:right;padding:10px" aria-label="Close">×</button><h2>'+ui('Categories')+'</h2>' + categories.map(category => `<button type="button" data-category="${escapeHtml(category)}" style="display:block;width:100%;padding:14px;text-align:left;background:white;color:#111;border:0;border-bottom:1px solid #eee">${escapeHtml(typeLabel(category))}</button>`).join('');
   document.body.append(categoryPanel);
   document.querySelectorAll('.cat-toggle,.store-category-trigger').forEach(button => {
     button.removeAttribute('onclick');
