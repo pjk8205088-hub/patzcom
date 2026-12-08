@@ -244,7 +244,7 @@
     'PART TYPE': '부품 종류', 'DRIVE TYPE': '구동방식', 'DRIVETRAIN': '구동방식',
     'BODY TYPE': '차체형식', 'PLACEMENT': '장착 위치', 'MATERIAL': '재질',
     'FINISH': '마감', 'TRANSMISSION': '변속기', 'FUEL TYPE': '연료 종류',
-    'OPTIMA': '옵티마', 'ELANTRA': '엘란트라', 'TUCSON': '투싼',
+    'OPTIMA': '옵티마', 'ELANTRA GT': '아반떼 스포츠', 'ELANTRA SPORT': '아반떼 스포츠', 'ELANTRA N': '아반떼 N', 'ELANTRA': '아반떼', 'TUCSON': '투싼',
     'STINGER': '스팅어', 'SORENTO': '쏘렌토', 'SPORTAGE': '스포티지',
     'CARNIVAL': '카니발', 'PALISADE': '팰리세이드', 'SANTA FE': '싼타페',
     'SONATA': '쏘나타', 'VELOSTER': '벨로스터', 'ODYSSEY': '오딧세이',

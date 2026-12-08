@@ -459,10 +459,22 @@ function loadPayverseSdk(src){
   return window.__payverseSdkPromise;
 }
 
+function isKoreanCheckout(){
+  return window.PATZCOM_I18N?.getLanguage?.() === 'ko' || localStorage.getItem('patzcom-language') === 'ko';
+}
+
+function paymentFailureHtml(title, error){
+  const message = String(error?.message || 'Please try again shortly.').replace(/[&<>\"]/g, (value) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[value]));
+  return `<div class="payment-unavailable"><strong>${title}</strong><span>${message}</span></div>`;
+}
+
+// PayPal and Stripe are not offered at checkout. Set to true to restore them for U.S. buyers.
+const LEGACY_CARD_CHECKOUT_ENABLED = false;
+
 async function mountPayverse(container, items, config){
   container.innerHTML = '<div class="payment-loading">Loading secure Payverse checkout…</div>';
+  const korean = isKoreanCheckout();
   if(!config.payverse?.enabled){
-    const korean = document.documentElement.lang.startsWith('ko');
     container.innerHTML = `<button type="button" class="payverse-checkout-btn" aria-disabled="true">${korean ? 'Payverse로 결제' : 'Pay with Payverse'}</button><small class="payment-provider-note">${korean ? '결제 서비스 준비 중' : 'Payment service coming soon'}</small>`;
     container.querySelector('button').addEventListener('click', () => setPaymentStatus(korean ? 'Payverse 결제 서비스 준비 중입니다. 다른 결제 수단을 이용해 주세요.' : 'Payverse checkout is coming soon. Please use another payment method.', 'error'));
     return;
@@ -471,7 +483,7 @@ async function mountPayverse(container, items, config){
   const payload = await response.json();
   if(!response.ok || !payload.orderId) throw new Error(payload.message || 'Payverse payment request could not be created.');
   const payVerse = await loadPayverseSdk(payload.sdk);
-  container.innerHTML = '<button type="button" class="payverse-checkout-btn">Pay with Payverse</button><small class="payment-provider-note">U.S. checkout · USD</small>';
+  container.innerHTML = `<button type="button" class="payverse-checkout-btn">${korean ? 'Payverse로 결제' : 'Pay with Payverse'}</button><small class="payment-provider-note">${korean ? '해외 카드 결제 · USD' : 'U.S. checkout · USD'}</small>`;
   container.querySelector('button').addEventListener('click', () => {
     payVerse.requestUI({
       mid: payload.mid, clientKey: payload.clientKey, reqDate: payload.reqDate, orderId: payload.orderId,
@@ -513,20 +525,29 @@ async function mountPayments(total){
   const payverseEl = document.getElementById('payverse-button-container');
   const stripeEl = document.getElementById('stripe-checkout-container');
   if(!paypalEl || !stripeEl) return;
-  paypalEl.innerHTML = '<div class="payment-loading">Loading secure PayPal checkout…</div>';
+  paypalEl.innerHTML = '<div class="payment-loading">Loading secure checkout…</div>';
   if(payverseEl) payverseEl.innerHTML = '';
   stripeEl.innerHTML = '';
   try {
     const config = await loadPaymentConfig();
     const items = paymentItems();
-    const koreanCheckout = window.PATZCOM_I18N?.getLanguage?.() === 'ko' || localStorage.getItem('patzcom-language') === 'ko';
-    if(koreanCheckout){
-      if(payverseEl) payverseEl.innerHTML = '';
-      return await mountNicePay(paypalEl, stripeEl, items, config);
+    if(isKoreanCheckout()){
+      // Korean storefront: NICEPAY first (paypal slot sits above Payverse in the DOM), Payverse second.
+      await mountNicePay(paypalEl, stripeEl, items, config).catch((error) => {
+        paypalEl.innerHTML = paymentFailureHtml('나이스페이 결제를 일시적으로 이용할 수 없습니다.', error);
+      });
+      if(payverseEl) await mountPayverse(payverseEl, items, config).catch((error) => {
+        payverseEl.innerHTML = paymentFailureHtml('Payverse 결제를 일시적으로 이용할 수 없습니다.', error);
+      });
+      return;
     }
+    // U.S. storefront: Payverse only.
+    paypalEl.innerHTML = '';
+    stripeEl.innerHTML = '';
     if(payverseEl) await mountPayverse(payverseEl, items, config).catch((error) => {
-      payverseEl.innerHTML = `<div class="payment-unavailable"><strong>Payverse checkout is temporarily unavailable.</strong><span>${String(error.message || 'Please try again shortly.').replace(/[&<>\"]/g, (value) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[value]))}</span></div>`;
+      payverseEl.innerHTML = paymentFailureHtml('Payverse checkout is temporarily unavailable.', error);
     });
+    if(!LEGACY_CARD_CHECKOUT_ENABLED) return;
     if(config.paypal?.enabled && config.paypal.clientId){
       const paypal = await loadPayPalSdk(config.paypal.clientId, config.currency);
       paypalEl.innerHTML = '';
