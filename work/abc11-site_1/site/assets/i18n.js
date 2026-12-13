@@ -1,7 +1,57 @@
 (() => {
   const STORAGE_KEY = 'patzcom-language';
   const COUNTRY_LANGUAGE_KEY = 'patzcom-country-language-initialized';
+  const currencySources = new WeakMap();
+  function displayCurrency(korean) {
+    if (location.pathname.includes('admin')) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement?.closest('script,style,textarea,input,select,[data-no-currency]')) continue;
+      const current = node.nodeValue || '';
+      const saved = currencySources.get(node);
+      const source = saved?.display === current ? saved.source : current;
+      if (!/\$\s*\d/.test(source)) continue;
+      const display = korean ? source.replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g, (_, value) => '₩' + Math.round(Number(value.replace(/,/g, '')) * 1500).toLocaleString('ko-KR')) : source;
+      currencySources.set(node, {source, display});
+      if (current !== display) node.nodeValue = display;
+    }
+  }
   const translations = {
+    "Automotive performance parts": "자동차 퍼포먼스 부품",
+    "Location": "소재지",
+    "South Korea": "대한민국",
+    "Storefront": "온라인 쇼핑몰",
+    "International shipping available": "전 세계 배송 가능",
+    "Support": "고객 지원",
+    "Contact PATZCOM": "PATZCOM에 문의하기",
+    "What we offer": "취급 품목",
+    "Explore direct-fit parts and upgrades for popular passenger cars and SUVs.": "승용차와 SUV에 맞는 전용 부품과 업그레이드 제품을 살펴보세요.",
+    "Suspension & lift kits": "서스펜션 및 리프트 키트",
+    "Brake systems": "브레이크 시스템",
+    "Exhaust systems": "배기 시스템",
+    "Chassis reinforcement": "차체 보강 부품",
+    "Vehicle fitment guidance": "차량 호환성 안내",
+    "Browse all products": "전체 상품 보기",
+    "Your destination for automotive performance parts and upgrades.": "자동차 퍼포먼스 부품과 업그레이드를 위한 PATZCOM입니다.",
+    "Product prices are displayed in USD.": "상품 가격은 원화로 환산해 표시됩니다. 적용 환율은 1달러당 1,500원이며 실제 결제는 USD로 진행됩니다.",
+    "Policies": "이용 정책",
+    "Terms of service": "서비스 이용약관",
+    "Privacy policy": "개인정보처리방침",
+    "Returns and refunds": "반품 및 환불",
+    "Seller information": "판매자 정보",
+    "Business no. 824-32-00106": "사업자등록번호: 824-32-00106",
+    "Representative: JC LEE (이재철)": "대표자: 이재철",
+    "528, 5F, 43 Dongtancheomdansaneop 2-ro, Hwaseong-si, Gyeonggi-do 18467, Republic of Korea": "경기도 화성시 동탄첨단산업2로 43, 5층 28호 (우편번호 18467)",
+    "KOREAN AUTOMOTIVE PERFORMANCE": "한국 자동차 퍼포먼스 부품",
+    "PATZCOM PERFORMANCE": "PATZCOM 퍼포먼스",
+    "Parts selected for the way you drive.": "고객의 주행 방식에 맞춰 엄선한 부품을 제공합니다.",
+    "store location": "판매자 소재지",
+    "U.S. catalog items": "개 등록 상품",
+    "positive eBay feedback": "eBay 긍정 평가",
+    "Saved store": "저장한 스토어",
+    "Shop products": "상품 둘러보기",
+
     'Seller Hub': '판매자 관리', 'View storefront': '쇼핑몰 보기', 'More tools': '추가 도구', 'Sell an item': '상품 등록', 'Sign out': '로그아웃',
     'Overview': '개요', 'Marketing': '마케팅', 'Performance': '성과', 'Research': '상품 분석', 'Shortcuts': '바로가기',
     'All orders': '전체 주문', 'Awaiting shipment': '배송 대기', 'Packing': '포장 중', 'Paid and shipped': '결제·배송 완료', 'Delivered': '배송 완료', 'On hold': '보류', 'Awaiting payment': '결제 대기',
@@ -378,6 +428,7 @@
     if (document.body?.dataset.bilingual) {
       applyBilingualAttributes(korean);
       updateSwitcher(korean);
+      displayCurrency(korean);
       return;
     }
     document.querySelectorAll('[data-i18n]').forEach((node) => {
@@ -413,6 +464,7 @@
     const nextTitle = localize(document, 'title', currentTitle, korean);
     if (nextTitle !== currentTitle) document.title = nextTitle;
     updateSwitcher(korean);
+    displayCurrency(korean);
   }
 
   function updateSwitcher(korean) {
