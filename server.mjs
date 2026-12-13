@@ -213,9 +213,9 @@ async function readJsonResponse(response, label) {
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
   const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261213-qa-ko$2');
-  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261213-krw1500-v1'), 'utf8');
+  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v1'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261213-krw1500-v1"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v1"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
@@ -311,6 +311,12 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return json(res, 503, { ok: false, message: error.message || 'Unable to save your message.' });
     }
+  }
+
+  if (pathname === '/api/visitor-locale' && req.method === 'GET') {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const country = String(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || '').toUpperCase();
+    return json(res, 200, { country_code: /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null });
   }
 
   if (pathname === '/api/health') {

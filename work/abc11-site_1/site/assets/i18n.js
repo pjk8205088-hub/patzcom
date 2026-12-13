@@ -18,6 +18,18 @@
     }
   }
   const translations = {
+    "Business name: PARTSCOMBINED (파츠컴바인드)": "상호: 파츠컴바인드 (PARTSCOMBINED)",
+    "Business registration number: 824-32-00106": "사업자등록번호: 824-32-00106",
+    "Telephone: +82-10-4431-5325": "대표번호: +82-10-4431-5325",
+    "Customer support: sales@patzcom.com": "고객 문의: sales@patzcom.com",
+    "Registered address: 528, 5F, 43 Dongtancheomdansaneop 2-ro, Hwaseong-si, Gyeonggi-do 18467, Republic of Korea": "사업장 주소: 경기도 화성시 동탄첨단산업2로 43, 5층 28호 (18467)",
+    "Refund Policy": "환불 규정",
+    "Seller information": "판매자 정보",
+    "My Seller Hub": "내 판매자 관리",
+    "Store navigation": "스토어 메뉴",
+    "Store information": "스토어 정보",
+    "Checkout: Payverse (U.S.) · NICEPAY + Payverse (Korea)": "결제 안내: 미국 Payverse · 한국 NICEPAY 및 Payverse",
+
     "Automotive performance parts": "자동차 퍼포먼스 부품",
     "Location": "소재지",
     "South Korea": "대한민국",
@@ -356,18 +368,23 @@
   // opens in the selected language.
   function getLanguage() {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return saved;
+    if (saved === 'ko' || saved === 'en') return saved;
+    const detected = sessionStorage.getItem('patzcom-detected-language');
+    if (detected) return detected;
     // First visit: use the browser language as a provisional choice, then ask the
     // country lookup. A failed lookup is not saved, so the next page tries again.
     const provisional = (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en';
     if (!sessionStorage.getItem(COUNTRY_LANGUAGE_KEY)) {
       sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, 'pending');
-      fetch('https://ipapi.co/json/', { cache: 'no-store' })
+      fetch('/api/visitor-locale', { cache: 'no-store' })
+        .then(response => response.ok ? response.json() : {})
+        .then(result => result.country_code ? result : fetch('https://ipapi.co/json/', { cache: 'no-store' }).then(response => response.json()))
+        .then(result => ({ ok: true, json: () => Promise.resolve(result) }))
         .then(response => response.ok ? response.json() : Promise.reject(new Error('lookup failed')))
         .then(location => {
           if (!location?.country_code) throw new Error('no country');
           if (localStorage.getItem(STORAGE_KEY)) return;
-          localStorage.setItem(STORAGE_KEY, location.country_code === 'KR' ? 'ko' : 'en');
+          sessionStorage.setItem('patzcom-detected-language', location.country_code === 'KR' ? 'ko' : 'en');
           sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
           applyTranslations();
         })
@@ -429,7 +446,6 @@
       applyBilingualAttributes(korean);
       updateSwitcher(korean);
       displayCurrency(korean);
-      return;
     }
     document.querySelectorAll('[data-i18n]').forEach((node) => {
       const key = node.getAttribute('data-i18n');
@@ -446,7 +462,7 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach((node) => {
-      if (node.parentElement?.closest('script,style,textarea,[data-no-translate]')) return;
+      if (node.parentElement?.closest('script,style,textarea,.bi-en,.bi-ko,[data-no-translate]')) return;
       const current = node.nodeValue || '';
       const next = localize(node, 'text', current, korean);
       if (next !== current) node.nodeValue = next;
@@ -462,7 +478,7 @@
     });
     const currentTitle = document.title;
     const nextTitle = localize(document, 'title', currentTitle, korean);
-    if (nextTitle !== currentTitle) document.title = nextTitle;
+    if (!document.body?.dataset.bilingual && nextTitle !== currentTitle) document.title = nextTitle;
     updateSwitcher(korean);
     displayCurrency(korean);
   }
@@ -502,8 +518,8 @@
 
   function mountSwitcher() {
     if (document.querySelector('.language-switcher')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
+    const button = document.createElement('div');
+    button.setAttribute('role', 'group');
     button.className = 'language-switcher';
     button.addEventListener('click', (event) => {
       const target = event.target.closest('[data-lang]');
@@ -526,7 +542,7 @@
     applyTranslations();
   }
 
-  window.PATZCOM_I18N = { apply: applyTranslations, setLanguage: (lang) => { localStorage.setItem(STORAGE_KEY, lang); applyTranslations(); }, getLanguage };
+  window.PATZCOM_I18N = { apply: applyTranslations, setLanguage: (lang) => { if (!['ko','en'].includes(lang)) return; localStorage.setItem(STORAGE_KEY, lang); applyTranslations(); }, getLanguage };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSwitcher);
   else mountSwitcher();
   let scheduled = false;
