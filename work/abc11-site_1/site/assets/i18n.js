@@ -1,5 +1,8 @@
 (() => {
   const STORAGE_KEY = 'patzcom-language';
+  const CURRENCY_KEY = 'patzcom-display-currency';
+  const RATE_KEY = 'patzcom-usd-krw-rate';
+  const DEFAULT_USD_KRW_RATE = 1327.5;
   const COUNTRY_LANGUAGE_KEY = 'patzcom-country-language-initialized';
   const translations = {
     'Seller Hub': '판매자 관리', 'View storefront': '쇼핑몰 보기', 'More tools': '추가 도구', 'Sell an item': '상품 등록', 'Sign out': '로그아웃',
@@ -326,6 +329,58 @@
     return provisional;
   }
 
+  function getCurrency() {
+    return localStorage.getItem(CURRENCY_KEY) || (getLanguage() === 'ko' ? 'KRW' : 'USD');
+  }
+
+  function getUsdKrwRate() {
+    const rate = Number(localStorage.getItem(RATE_KEY));
+    return Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_USD_KRW_RATE;
+  }
+
+  const originalPriceText = new WeakMap();
+  function updateDisplayedPrices() {
+    const currency = getCurrency();
+    const rate = getUsdKrwRate();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      if (node.parentElement?.closest('script,style,textarea,input,select,option,[data-no-currency]')) return;
+      const current = node.nodeValue || '';
+      const existing = originalPriceText.get(node);
+      const source = existing && existing.applied === current ? existing.original : current;
+      if (!/\$\s*\d[\d,]*(?:\.\d{1,2})?/.test(source)) {
+        if (existing) originalPriceText.delete(node);
+        return;
+      }
+      const next = currency === 'KRW'
+        ? source.replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g, (_, amount) => `₩${Math.round(Number(amount.replace(/,/g, '')) * rate).toLocaleString('ko-KR')}`)
+        : source.replace(/₩\s*([\d,]+)/g, (_, amount) => `$${(Number(amount.replace(/,/g, '')) / rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+      originalPriceText.set(node, { original: source, applied: next });
+      if (next !== current) node.nodeValue = next;
+    });
+  }
+
+  function updateCurrencyTool() {
+    const toggle = document.querySelector('.currency-toggle');
+    const rateInput = document.querySelector('.currency-rate-input');
+    if (!toggle || !rateInput) return;
+    const currency = getCurrency();
+    toggle.textContent = currency === 'KRW' ? '₩ 원화' : '$ USD';
+    toggle.setAttribute('aria-label', currency === 'KRW' ? '표시 통화를 미국 달러로 전환' : 'Display currency in Korean won');
+    rateInput.value = String(getUsdKrwRate());
+    const label = document.querySelector('.currency-rate-label');
+    if (label) label.textContent = currency === 'KRW' ? '환율 (1 USD = KRW)' : 'Rate (1 USD = KRW)';
+    const rateOpen = document.querySelector('.currency-rate-open');
+    if (rateOpen) rateOpen.textContent = currency === 'KRW' ? '환율 설정' : 'Exchange rate';
+    const apply = document.querySelector('.currency-apply');
+    if (apply) apply.textContent = currency === 'KRW' ? '적용' : 'Apply';
+    const note = document.querySelector('.currency-note');
+    if (note) note.textContent = currency === 'KRW' ? '표시용 환율입니다. 실제 결제는 USD로 진행됩니다.' : 'Display conversion only. Checkout remains in USD.';
+    updateDisplayedPrices();
+  }
+
   function translateString(value) {
     if (!value.trim()) return value;
     const exact = translations[value.trim()];
@@ -378,6 +433,7 @@
     if (document.body?.dataset.bilingual) {
       applyBilingualAttributes(korean);
       updateSwitcher(korean);
+      updateCurrencyTool();
       return;
     }
     document.querySelectorAll('[data-i18n]').forEach((node) => {
@@ -413,6 +469,7 @@
     const nextTitle = localize(document, 'title', currentTitle, korean);
     if (nextTitle !== currentTitle) document.title = nextTitle;
     updateSwitcher(korean);
+    updateCurrencyTool();
   }
 
   function updateSwitcher(korean) {
@@ -457,6 +514,7 @@
       const target = event.target.closest('[data-lang]');
       if (!target) return;
       localStorage.setItem(STORAGE_KEY, target.dataset.lang);
+      localStorage.setItem(CURRENCY_KEY, target.dataset.lang === 'ko' ? 'KRW' : 'USD');
       // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
       location.reload();
     });
@@ -466,12 +524,34 @@
       if (!target) return;
       event.preventDefault();
       localStorage.setItem(STORAGE_KEY, target.dataset.lang);
+      localStorage.setItem(CURRENCY_KEY, target.dataset.lang === 'ko' ? 'KRW' : 'USD');
       // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
       location.reload();
     });
     const anchor = document.querySelector('.top-links.right, .hdr-top, header, body');
     anchor?.append(button);
+    const currencyTool = document.createElement('div');
+    currencyTool.className = 'currency-tool';
+    currencyTool.innerHTML = '<div class="currency-actions"><button type="button" class="currency-toggle"></button><button type="button" class="currency-rate-open" aria-expanded="false"></button></div><div class="currency-panel" hidden><label class="currency-rate-label" for="patzcom-usd-krw-rate"></label><div class="currency-rate-row"><input id="patzcom-usd-krw-rate" class="currency-rate-input" type="number" inputmode="decimal" min="0.01" step="0.01"><button type="button" class="currency-apply"></button></div><p class="currency-note"></p></div>';
+    anchor?.append(currencyTool);
+    currencyTool.querySelector('.currency-toggle').addEventListener('click', () => {
+      localStorage.setItem(CURRENCY_KEY, getCurrency() === 'KRW' ? 'USD' : 'KRW');
+      updateCurrencyTool();
+    });
+    currencyTool.querySelector('.currency-rate-open').addEventListener('click', (event) => {
+      const panel = currencyTool.querySelector('.currency-panel');
+      panel.hidden = !panel.hidden;
+      event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    currencyTool.querySelector('.currency-apply').addEventListener('click', () => {
+      const rate = Number(currencyTool.querySelector('.currency-rate-input').value);
+      if (!Number.isFinite(rate) || rate <= 0) return;
+      localStorage.setItem(RATE_KEY, String(rate));
+      updateCurrencyTool();
+      currencyTool.querySelector('.currency-panel').hidden = false;
+    });
     applyTranslations();
+    updateCurrencyTool();
   }
 
   window.PATZCOM_I18N = { apply: applyTranslations, setLanguage: (lang) => { localStorage.setItem(STORAGE_KEY, lang); applyTranslations(); }, getLanguage };
@@ -484,6 +564,6 @@
     if (!records.some(record => record.type === 'childList' && record.addedNodes.length)) return;
     if (scheduled) return;
     scheduled = true;
-    queueMicrotask(() => { scheduled = false; applyTranslations(); });
+    queueMicrotask(() => { scheduled = false; applyTranslations(); updateDisplayedPrices(); });
   }).observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
