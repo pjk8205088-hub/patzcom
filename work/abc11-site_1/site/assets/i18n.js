@@ -18,6 +18,32 @@
     }
   }
   const translations = {
+    "Korea": "대한민국",
+    "ships worldwide": "전 세계 배송",
+    "Browse all vehicles →": "전체 차량 보기 →",
+    "View all products →": "전체 상품 보기 →",
+    "Price": "가격",
+    "Under": "미만",
+    "Over": "초과",
+    "to": "~",
+    "Apply price": "가격 적용",
+    "Buying Format": "구매 방식",
+    "All listings": "전체 상품",
+    "Shipping Options": "배송 옵션",
+    "International shipping": "국제 배송",
+    "Show only": "선택 항목만 표시",
+    "Shipping to:": "배송지:",
+    "Price: lowest first": "가격: 낮은 순",
+    "Price: highest first": "가격: 높은 순",
+    "Title: A to Z": "상품명: 가나다순",
+    "All": "전체",
+    "Business name:": "상호:",
+    "Business registration number:": "사업자등록번호:",
+    "Representative:": "대표자:",
+    "Telephone:": "전화번호:",
+    "Registered address:": "사업장 주소:",
+    "SUBARU": "스바루",
+
     "Business name: PARTSCOMBINED (파츠컴바인드)": "상호: 파츠컴바인드 (PARTSCOMBINED)",
     "Business registration number: 824-32-00106": "사업자등록번호: 824-32-00106",
     "Telephone: +82-10-4431-5325": "대표번호: +82-10-4431-5325",
@@ -395,14 +421,12 @@
 
   function translateString(value) {
     if (!value.trim()) return value;
-    const exact = translations[value.trim()];
+    const exact = translations[value.trim()] || Object.entries(translations).find(([key]) => key.toLowerCase() === value.trim().toLowerCase())?.[1];
     if (exact) return value.replace(value.trim(), exact);
-    let result = Object.entries({...vehicleTerms,...productTerms}).sort((a,b)=>b[0].length-a[0].length).reduce((text, [english, korean]) =>
-      text.replace(new RegExp(`\\b${english}\\b`, 'gi'), korean), value);
-    return Object.entries(translations).filter(([english]) => english.length > 7).sort((a,b) => b[0].length-a[0].length).reduce((result, [english, korean]) => {
-      if (!result.includes(english)) return result;
-      return result.split(english).join(korean);
-    }, result);
+    let result = Object.entries(translations).filter(([english]) => english.length > 7).sort((a,b) => b[0].length-a[0].length).reduce((text, [english, korean]) => text.split(english).join(korean), value);
+    result = Object.entries({...vehicleTerms,...productTerms, Springs:'스프링', Front:'앞', Rear:'뒤'}).sort((a,b)=>b[0].length-a[0].length).reduce((text, [english, korean]) =>
+      text.replace(new RegExp(`\\b${english}\\b`, 'gi'), korean), result);
+    return result.replace(/(\d+) items\b/gi, '$1개 상품').replace(/\bUnder (?=[$₩])/g,'미만: ').replace(/\bOver (?=[$₩])/g,'초과: ').replace(/\bto(?=\s*[$₩])/g,'~');
   }
 
   const originals = new WeakMap();
