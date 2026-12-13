@@ -215,8 +215,9 @@ function injectSharedLanguageLayer(body) {
   const text = body.toString('utf8');
   if (text.includes('/assets/i18n.js')) return body;
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer src="${root}assets/i18n.js?v=patz-i18n-v2"></script>`;
-  return Buffer.from(text.replace('</head>', `${script}</head>`), 'utf8');
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261213-checkout-ko-v1"></script>`;
+  const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
+  return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
 
 async function loadRemoteCatalogPayload(sourceUrl) {

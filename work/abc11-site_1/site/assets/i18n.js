@@ -171,6 +171,32 @@
     'Sending...': '보내는 중...',
     'Privacy Policy': '개인정보처리방침',
     'Shipping & Returns': '배송 및 반품',
+    'Contact Us': '문의하기',
+    'Contact': '문의하기',
+    'Customer support': '고객 지원',
+    "Questions about fitment, shipping or an existing order? Send us a message and we'll reply within one business day.": '차량 호환성, 배송 또는 기존 주문에 대해 궁금하신가요? 문의를 남겨 주시면 영업일 기준 하루 이내에 답변드리겠습니다.',
+    'PATZCOM supports U.S. customers from Korea with English product guidance, fitment checks, order updates, and tracked international shipping assistance.': 'PATZCOM은 한국에서 미국 고객에게 상품 안내, 차량 호환성 확인, 주문 진행 안내 및 배송 추적이 가능한 국제 배송 지원을 제공합니다.',
+    'Email:': '이메일:',
+    'Support hours: Monday-Friday, 09:00-18:00 Eastern Time': '상담 시간: 월요일~금요일 09:00~18:00 (미국 동부 시간)',
+    'Typical response time: within one business day': '평균 답변 시간: 영업일 기준 하루 이내',
+    'Store website:': '쇼핑몰 주소:',
+    'Name': '이름',
+    'Email': '이메일',
+    'Vehicle (year / model)': '차량 (연식 / 모델)',
+    'Message': '문의 내용',
+    'Thanks — we\'ll get back to you shortly.': '문의가 접수되었습니다. 빠른 시일 내에 답변드리겠습니다.',
+    'Or email ': '또는 이메일 ',
+    'Your trusted source for premium automotive parts and performance upgrades.': '자동차 부품과 성능 향상 제품을 믿고 구매할 수 있는 쇼핑몰입니다.',
+    'Product prices are displayed in USD. Available payment methods appear at checkout.': '상품 가격은 USD로 표시되며, 결제 가능한 수단은 결제 단계에서 안내됩니다.',
+    'Categories': '카테고리',
+    'About Us': '회사 소개',
+    'Info': '안내',
+    'Monday-Friday, 09:00-18:00 Eastern Time': '월요일~금요일 09:00~18:00 (미국 동부 시간)',
+    'HOME': '홈',
+    'CATEGORIES': '카테고리',
+    'ABOUT US': '회사 소개',
+    'CONTACT US': '문의하기',
+    'Search parts...': '부품 검색...',
     'About PATZCOM': 'PATZCOM 소개',
     'Login': '로그인',
     'Logout': '로그아웃',
@@ -269,6 +295,12 @@
   };
 
   const languageNames = { ko: '한국어', en: 'English' };
+  const bilingualKoreanCorrections = {
+    'Brake Disc Rotors': '브레이크 디스크 로터',
+    'Brake Hoses, Lines & Fittings': '브레이크 호스·라인·피팅',
+    'Shift Knobs': '변속 손잡이',
+    'Switches & Controls': '스위치 및 제어 장치',
+  };
   // Keep the existing English storefront as the first-visit default. The user's
   // choice is persisted so every later page, including product detail pages,
   // opens in the selected language.
@@ -326,9 +358,18 @@
     // storefront language; remove generic buyer-protection claims everywhere.
     document.querySelectorAll('.pay-panel').forEach((panel) => {
       const markup = korean
-        ? '<div class="pay-title">결제 수단</div><div class="pay-row"><span>나이스페이 (국내)</span><strong>한국어 페이지 결제</strong></div>'
+        ? '<div class="pay-title">결제 수단</div><div class="pay-row"><span>PayVerse</span><strong>기본 결제</strong></div><div class="pay-row"><span>NICEPAY (국내)</span><strong>한국어 페이지 결제</strong></div>'
         : '<div class="pay-title">Payment options</div><div class="pay-row"><span>PayVerse</span><strong>Primary checkout</strong></div>';
       if (panel.innerHTML !== markup) panel.innerHTML = markup;
+    });
+    document.querySelectorAll('.trust-row').forEach((row) => {
+      const markup = korean
+        ? '<span>PayVerse</span><span>NICEPAY (국내)</span><span>FedEx 배송</span><span>30일 반품</span>'
+        : '<span>PayVerse</span><span>FedEx shipping</span><span>30-day returns</span>';
+      if (row.innerHTML !== markup) row.innerHTML = markup;
+    });
+    document.querySelectorAll('.thumbs .thumb').forEach((thumb, index) => {
+      thumb.setAttribute('aria-label', korean ? `이미지 ${index + 1} 보기` : `View image ${index + 1}`);
     });
     if (document.documentElement.dataset.announcedLang !== (korean ? 'ko' : 'en')) {
       document.documentElement.dataset.announcedLang = korean ? 'ko' : 'en';
@@ -400,6 +441,10 @@
         if (store[attribute] === undefined) store[attribute] = node.getAttribute(attribute) || '';
         node.setAttribute(attribute, korean ? ko : store[attribute]);
       });
+    });
+    document.querySelectorAll('.bi-ko').forEach((node) => {
+      const correction = bilingualKoreanCorrections[node.textContent.trim()];
+      if (correction) node.textContent = correction;
     });
   }
 

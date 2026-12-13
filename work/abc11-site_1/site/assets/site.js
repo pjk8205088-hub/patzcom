@@ -53,10 +53,10 @@ const R = window.ROOT || '';
 // Product and collection pages share this bundle, so load the language layer
 // here as well as on the storefront shell. This keeps detail-page text in sync
 // with the language selected on the previous page.
-if (!document.querySelector('script[data-patzcom-i18n]')) {
+if (!document.querySelector('script[data-patzcom-i18n], script[src*="i18n.js"]')) {
   const i18nScript = document.createElement('script');
   i18nScript.dataset.patzcomI18n = 'true';
-  i18nScript.src = `${R}assets/i18n.js?v=store-language-v2`;
+  i18nScript.src = `${R}assets/i18n.js?v=20261213-checkout-ko-v1`;
   document.head.appendChild(i18nScript);
 }
 let PRODUCTS = [];
