@@ -367,17 +367,18 @@
     const rateInput = document.querySelector('.currency-rate-input');
     if (!toggle || !rateInput) return;
     const currency = getCurrency();
-    toggle.textContent = currency === 'KRW' ? '₩ 원화' : '$ USD';
+    const setText = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
+    setText(toggle, currency === 'KRW' ? '₩ 원화' : '$ USD');
     toggle.setAttribute('aria-label', currency === 'KRW' ? '표시 통화를 미국 달러로 전환' : 'Display currency in Korean won');
     rateInput.value = String(getUsdKrwRate());
     const label = document.querySelector('.currency-rate-label');
-    if (label) label.textContent = currency === 'KRW' ? '환율 (1 USD = KRW)' : 'Rate (1 USD = KRW)';
+    if (label) setText(label, currency === 'KRW' ? '환율 (1 USD = KRW)' : 'Rate (1 USD = KRW)');
     const rateOpen = document.querySelector('.currency-rate-open');
-    if (rateOpen) rateOpen.textContent = currency === 'KRW' ? '환율 설정' : 'Exchange rate';
+    if (rateOpen) setText(rateOpen, currency === 'KRW' ? '환율 설정' : 'Exchange rate');
     const apply = document.querySelector('.currency-apply');
-    if (apply) apply.textContent = currency === 'KRW' ? '적용' : 'Apply';
+    if (apply) setText(apply, currency === 'KRW' ? '적용' : 'Apply');
     const note = document.querySelector('.currency-note');
-    if (note) note.textContent = currency === 'KRW' ? '표시용 환율입니다. 실제 결제는 USD로 진행됩니다.' : 'Display conversion only. Checkout remains in USD.';
+    if (note) setText(note, currency === 'KRW' ? '표시용 환율입니다. 실제 결제는 USD로 진행됩니다.' : 'Display conversion only. Checkout remains in USD.');
     updateDisplayedPrices();
   }
 
