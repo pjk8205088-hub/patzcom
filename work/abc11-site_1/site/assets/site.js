@@ -1,5 +1,8 @@
 // Storefront UI text: English is the source; Korean is shown on the Korean storefront.
 const UI_KO = {
+  'Q&A': '상품 문의',
+  'Asked': '작성일',
+  'Example: Does this fit a 2024 Telluride with OEM suspension?': '예: 순정 서스펜션이 장착된 2024년형 텔루라이드에 맞나요?',
   'Categories':'제품군',
   'All Products': '전체 상품',
   'Your question': '질문 내용',
@@ -717,7 +720,7 @@ function initQandA(){
           <span>Category</span>
           <select id="qa-category">
             <option value="">All categories</option>
-            ${categories.map(c => `<option value="${escapeHtml(c)}" ${c === presetCategory ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+            ${categories.map(c => `<option value="${escapeHtml(c)}" ${c === presetCategory ? 'selected' : ''}>${escapeHtml(typeLabel(c))}</option>`).join('')}
           </select>
         </label>
         <label>
@@ -758,19 +761,44 @@ function initQandA(){
     listEl.innerHTML = product ? `
       <div class="qa-product-title">
         <strong>${escapeHtml(productTitleFor(product))}</strong>
-        <span>${escapeHtml(product.type)}</span>
+        <span>${escapeHtml(typeLabel(product.type))}</span>
       </div>
       ${qs.length ? qs.map(q => `
         <article class="qa-item">
           <div class="qa-q">${escapeHtml(q.text)}</div>
-          <div class="qa-meta">Asked ${escapeHtml(q.date)}</div>
+          <div class="qa-meta">${ui('Asked')} ${escapeHtml(q.date)}</div>
         </article>
       `).join('') : '<div class="qa-empty">'+ui('No questions yet. Be the first to ask.')+'</div>'}
     ` : '<div class="qa-empty">'+ui('Choose a product to view and ask questions.')+'</div>';
   }
 
   categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));
-  window.addEventListener('patzcom-language-change', () => optionsForCategory(categoryEl.value));
+  function refreshLanguage(){
+    const labels = {
+      '.eyebrow': 'Q&A',
+      '.qa-head h2': 'Ask about a product before you buy',
+      '.qa-head .muted': 'Pick a category, choose a product, and leave a question. Saved questions appear here for easy review.',
+      '.qa-grid label:first-child > span': 'Category',
+      '.qa-grid label:last-child > span': 'Product',
+      '.qa-question > span': 'Your question',
+      '#qa-submit': 'Post Question',
+    };
+    Object.entries(labels).forEach(([selector, text]) => {
+      mount.querySelector(selector).textContent = ui(text);
+    });
+    questionEl.placeholder = ui('Example: Does this fit a 2024 Telluride with OEM suspension?');
+    mount.querySelector('#qa-hint').textContent = ui(pageMode === 'product' ? 'This question is tied to the current product.' : 'Questions are stored locally in this browser for now.');
+    [...categoryEl.options].forEach(option => {
+      option.textContent = option.value ? typeLabel(option.value) : ui('All categories');
+    });
+    const selectedProduct = productEl.value;
+    optionsForCategory(categoryEl.value);
+    if ([...productEl.options].some(option => option.value === selectedProduct)) {
+      productEl.value = selectedProduct;
+      renderQuestions();
+    }
+  }
+  window.addEventListener('patzcom-language-change', refreshLanguage);
   productEl.addEventListener('change', renderQuestions);
   submitEl.addEventListener('click', () => {
     const text = questionEl.value.trim();
@@ -784,6 +812,7 @@ function initQandA(){
   });
 
   optionsForCategory(presetCategory);
+  refreshLanguage();
 }
 
 function escapeHtml(str){
@@ -901,112 +930,7 @@ function initCollectionWhiteUI(){
 }
 
 function initQandAFromGeneratedPage(){
-  let mount = document.querySelector('.qa-mount');
-  const isProductPage = Boolean(document.querySelector('.pwrap'));
-  const isCollectionPage = Boolean(document.querySelector('.grid') && document.querySelector('.crumbs'));
-  if(!mount && (isProductPage || isCollectionPage)){
-    mount = document.createElement('div');
-    mount.className = 'qa-mount';
-    mount.dataset.mode = isProductPage ? 'product' : 'category';
-    if(isProductPage){
-      const page = document.querySelector('.pwrap') || document.querySelector('.wrap.page') || document.body;
-      page.insertAdjacentElement('afterend', mount);
-    } else {
-      const ref = document.querySelector('.sec .wrap');
-      ref ? ref.parentElement.insertAdjacentElement('afterend', mount) : document.body.appendChild(mount);
-    }
-  }
-  if(!mount) return;
-
-  const pageMode = mount.dataset.mode || 'category';
-  const presetHandle = mount.dataset.product || '';
-  const presetCategory = mount.dataset.category || '';
-
-  const categories = [...new Set(PRODUCTS.map(p => p.type))].sort();
-  const products = PRODUCTS.slice().sort((a, b) => a.title.localeCompare(b.title));
-
-  mount.innerHTML = `
-    <section class="qa-panel">
-      <div class="qa-head">
-        <div>
-          <p class="eyebrow">Q&amp;A</p>
-          <h2>Ask about a product before you buy</h2>
-          <p class="muted">Pick a category, choose a product, and leave a question. Saved answers are shown on the page for easy review.</p>
-        </div>
-      </div>
-      <div class="qa-grid">
-        <label>
-          <span>Category</span>
-          <select id="qa-category">
-            <option value="">All categories</option>
-            ${categories.map(c => `<option value="${escapeHtml(c)}" ${c === presetCategory ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-          </select>
-        </label>
-        <label>
-          <span>Product</span>
-          <select id="qa-product"></select>
-        </label>
-      </div>
-      <label class="qa-question">
-        <span>Your question</span>
-        <textarea id="qa-text" rows="4" placeholder="Example: Does this fit a 2024 Telluride with OEM suspension?"></textarea>
-      </label>
-      <div class="qa-actions">
-        <button class="btn add" id="qa-submit" type="button">Post Question</button>
-        <p class="muted" id="qa-hint">Questions are stored locally in this browser for now.</p>
-      </div>
-      <div class="qa-list" id="qa-list"></div>
-    </section>
-  `;
-
-  const categoryEl = document.getElementById('qa-category');
-  const productEl = document.getElementById('qa-product');
-  const questionEl = document.getElementById('qa-text');
-  const listEl = document.getElementById('qa-list');
-  const submitEl = document.getElementById('qa-submit');
-
-  function optionsForCategory(category){
-    const filtered = category ? products.filter(p => p.type === category) : products;
-    productEl.innerHTML = filtered.map(p => `<option value="${escapeHtml(p.handle)}">${escapeHtml(productTitleFor(p))}</option>`).join('');
-    if(presetHandle && filtered.some(p => p.handle === presetHandle)) productEl.value = presetHandle;
-    if(!productEl.value && filtered[0]) productEl.value = filtered[0].handle;
-    renderQuestions();
-  }
-
-  function renderQuestions(){
-    const handle = productEl.value;
-    const product = PRODUCTS.find(p => p.handle === handle);
-    const qs = JSON.parse(localStorage.getItem(qaKey(handle)) || '[]');
-    listEl.innerHTML = product ? `
-      <div class="qa-product-title">
-        <strong>${escapeHtml(productTitleFor(product))}</strong>
-        <span>${escapeHtml(product.type)}</span>
-      </div>
-      ${qs.length ? qs.map(q => `
-        <article class="qa-item">
-          <div class="qa-q">${escapeHtml(q.text)}</div>
-          <div class="qa-meta">Asked ${escapeHtml(q.date)}</div>
-        </article>
-      `).join('') : '<div class="qa-empty">'+ui('No questions yet. Be the first to ask.')+'</div>'}
-    ` : '<div class="qa-empty">'+ui('Choose a product to view and ask questions.')+'</div>';
-  }
-
-  categoryEl.addEventListener('change', () => optionsForCategory(categoryEl.value));
-  window.addEventListener('patzcom-language-change', () => optionsForCategory(categoryEl.value));
-  productEl.addEventListener('change', renderQuestions);
-  submitEl.addEventListener('click', () => {
-    const text = questionEl.value.trim();
-    if(!text) return;
-    const handle = productEl.value;
-    if(!handle) return;
-    const qs = JSON.parse(localStorage.getItem(qaKey(handle)) || '[]');
-    qs.unshift({ text, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) });
-    localStorage.setItem(qaKey(handle), JSON.stringify(qs.slice(0, 20)));
-    questionEl.value = '';
-    renderQuestions();
-  });
-
-  optionsForCategory(presetCategory);
+  initQandA();
 }
 
 function escapeHtmlFromGeneratedPage(str){
