@@ -18,6 +18,8 @@
     }
   }
   const translations = {
+    'Browse all vehicles': '전체 차량 보기',
+    'View all products': '전체 상품 보기',
     "Korea": "대한민국",
     "ships worldwide": "전 세계 배송",
     "Browse all vehicles →": "전체 차량 보기 →",
