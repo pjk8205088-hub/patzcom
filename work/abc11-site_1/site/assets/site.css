@@ -906,17 +906,6 @@ body.about-white-page .ftr{background:#fff;color:#191919;border-top:1px solid #d
 .language-option.active { color: #1d4ed8; font-weight: 700; }
 .language-divider { color: #cbd5e1; }
 @media(max-width:720px){.language-switcher{top:8px;right:10px;padding:7px 10px;font-size:12px}}
-.currency-tool{position:fixed;top:10px;right:188px;z-index:1201;font:inherit;font-size:12px;color:#334155}
-.currency-actions,.currency-rate-row{display:flex;align-items:center;gap:6px}
-.currency-toggle,.currency-rate-open,.currency-apply{border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1f2937;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
-.currency-toggle{font-weight:700;color:#1d4ed8}
-.currency-panel{position:absolute;top:38px;right:0;width:252px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;box-shadow:0 8px 24px #0f172a24}
-.currency-panel[hidden]{display:none}
-.currency-panel label{display:block;margin-bottom:6px;font-weight:700}
-.currency-rate-input{width:128px;min-width:0;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
-.currency-apply{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-.currency-note{margin:8px 0 0;color:#64748b;line-height:1.4}
-@media(max-width:720px){.currency-tool{top:48px;right:10px}.currency-panel{top:34px}}
 .nicepay-checkout-btn{width:100%;min-height:52px;border:0;border-radius:10px;background:#1f64d6;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:0 20px}
 .nicepay-checkout-btn:hover{background:#174ea6}
 .payverse-checkout-btn{width:100%;min-height:52px;border:0;border-radius:10px;background:#111827;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:0 20px}.payverse-checkout-btn:hover{background:#000}
