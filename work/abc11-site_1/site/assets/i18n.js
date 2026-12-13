@@ -358,7 +358,7 @@
     // storefront language; remove generic buyer-protection claims everywhere.
     document.querySelectorAll('.pay-panel').forEach((panel) => {
       const markup = korean
-        ? '<div class="pay-title">결제 수단</div><div class="pay-row"><span>PayVerse</span><strong>기본 결제</strong></div><div class="pay-row"><span>NICEPAY (국내)</span><strong>한국어 페이지 결제</strong></div>'
+        ? '<div class="pay-title">결제 수단</div><div class="pay-row"><span>NICEPAY (국내)</span><strong>한국어 페이지 결제</strong></div>'
         : '<div class="pay-title">Payment options</div><div class="pay-row"><span>PayVerse</span><strong>Primary checkout</strong></div>';
       if (panel.innerHTML !== markup) panel.innerHTML = markup;
     });
