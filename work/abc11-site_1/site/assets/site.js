@@ -56,7 +56,7 @@ const R = window.ROOT || '';
 if (!document.querySelector('script[data-patzcom-i18n]')) {
   const i18nScript = document.createElement('script');
   i18nScript.dataset.patzcomI18n = 'true';
-  i18nScript.src = `${R}assets/i18n.js`;
+  i18nScript.src = `${R}assets/i18n.js?v=store-language-v2`;
   document.head.appendChild(i18nScript);
 }
 let PRODUCTS = [];
@@ -1012,3 +1012,29 @@ function initQandAFromGeneratedPage(){
 function escapeHtmlFromGeneratedPage(str){
   return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
+
+// Display the merchant identity required for buyer transparency on every
+// storefront footer, including generated product and collection pages.
+function ensureMerchantFooter(){
+  const grid = document.querySelector('footer.ftr .ftr-grid');
+  if(!grid || grid.querySelector('[data-merchant-details]')) return;
+  const section = document.createElement('div');
+  section.dataset.merchantDetails = 'true';
+  section.innerHTML = `<h4>Seller information</h4><ul>
+    <li>Business name: PARTSCOMBINED (파츠컴바인드)</li>
+    <li>Business registration number: 824-32-00106</li>
+    <li>Representative: JC LEE (이재철)</li>
+    <li><a href="tel:+821044315325">Telephone: +82-10-4431-5325</a></li>
+    <li>Registered address: 528, 5F, 43 Dongtancheomdansaneop 2-ro, Hwaseong-si, Gyeonggi-do 18467, Republic of Korea</li>
+    <li><a href="mailto:sales@patzcom.com">Customer support: sales@patzcom.com</a></li>
+  </ul>`;
+  if(!grid.querySelector('a[href*="#terms"]')){
+    const list = section.querySelector('ul');
+    list.insertAdjacentHTML('beforeend', `<li><a href="${R}policies.html#terms">Terms of service</a></li>
+      <li><a href="${R}policies.html#privacy">Privacy policy</a></li>
+      <li><a href="${R}policies.html#refunds">Refund Policy</a></li>`);
+  }
+  grid.appendChild(section);
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureMerchantFooter, { once:true });
+else ensureMerchantFooter();
