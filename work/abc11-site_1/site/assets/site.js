@@ -48,9 +48,34 @@ const UI_KO = {
   'Please try again shortly.': '잠시 후 다시 시도해 주세요.',
   'Payment configuration could not be loaded.': '결제 설정을 불러올 수 없습니다.',
   'This question is tied to the current product.': '이 질문은 현재 상품과 연결되어 있습니다.',
+  'Your cart is empty.': '장바구니가 비어 있습니다.',
+  'Continue shopping →': '쇼핑 계속하기 →',
+  'I agree to the': '다음 내용을 확인하고 동의합니다:',
+  'Terms of service': '서비스 이용약관',
+  'Privacy policy': '개인정보처리방침',
+  'Returns and refunds': '반품 및 환불 규정',
+  'Please review and accept the terms before continuing to payment.': '결제를 계속하려면 약관을 확인하고 동의해 주세요.',
+  'Payment service coming soon': '결제 서비스 준비 중',
+  'Payment service is not configured.': '결제 서비스가 설정되지 않았습니다.',
+  'Please accept the checkout terms first.': '결제 전에 약관에 동의해 주세요.',
+  'Preparing secure NICEPAY checkout…': '안전한 나이스페이 결제를 준비하는 중…',
+  'NICEPAY is not configured yet.': '나이스페이 결제가 아직 준비되지 않았습니다.',
+  'Add the merchant MID and keys to enable checkout on the Korean storefront.': '가맹점 MID와 키 등록 후 한국어 홈페이지에서 결제창이 표시됩니다.',
+  'Pay with NICEPAY': '나이스페이로 결제하기',
+  'Korean storefront checkout': '한국어 홈페이지 전용 결제',
+  'NICEPAY is temporarily unavailable.': '나이스페이 결제를 일시적으로 이용할 수 없습니다.',
+  'Could not create a NICEPAY payment request.': '나이스페이 결제 요청을 만들 수 없습니다.',
+  'NICEPAY payment was cancelled. Your cart is saved.': '나이스페이 결제가 취소되었습니다. 장바구니는 유지됩니다.',
+  'Saving your cart…': '장바구니 저장 중…',
+  'Cart could not be saved. Please try again.': '장바구니를 저장하지 못했습니다. 다시 시도해 주세요.',
+};
+const UI_EN = {
+  'Your cart is empty.':'Your cart is empty.','Continue shopping →':'Continue shopping →','Cart':'Cart','Your cart':'Your cart','Total':'Total','Secure checkout':'Secure checkout','Korea: NICEPAY, then Payverse · U.S.: Payverse':'Korea: NICEPAY, then Payverse · U.S.: Payverse','Products displayed on patzcom.com are sold directly by PATZCOM. The final amount and shipping details are verified by the server before payment.':'Products are sold directly by PATZCOM. The server verifies the final amount and shipping details before payment.','Korean storefront: NICEPAY is the primary option, with Payverse second. U.S. storefront: Payverse.':'Korean storefront: NICEPAY first, PayVerse second. U.S. storefront: PayVerse.','Seller and site operation are based in South Korea. Payment availability depends on the merchant account configuration.':'PATZCOM is operated from South Korea. Payment methods depend on merchant account availability.','Monday-Friday, 09:00-18:00 Eastern Time':'Monday-Friday, 9:00 AM-6:00 PM Eastern Time','월요일~금요일 09:00~18:00 (미국 동부 시간)':'Monday-Friday, 9:00 AM-6:00 PM Eastern Time','나이스페이로 결제하기':'Pay with NICEPAY','한국어 홈페이지 전용 결제':'Korean storefront checkout','나이스페이 결제가 아직 준비되지 않았습니다.':'NICEPAY is not configured yet.','가맹점 MID와 키 등록 후 한국어 홈페이지에서 결제창이 표시됩니다.':'Add the merchant MID and keys to enable checkout on the Korean storefront.','안전한 나이스페이 결제를 준비하는 중…':'Preparing secure NICEPAY checkout…','나이스페이 결제를 일시적으로 이용할 수 없습니다.':'NICEPAY is temporarily unavailable.','나이스페이 결제 요청을 만들 수 없습니다.':'Could not create a NICEPAY payment request.','나이스페이 결제가 취소되었습니다. 장바구니는 유지됩니다.':'NICEPAY payment was cancelled. Your cart is saved.','약관을 확인하고 동의해 주세요.':'Please review and accept the terms.','이 결제는 한국어 홈페이지에서만 이용할 수 있습니다.':'This payment method is available on the Korean storefront only.'
 };
 function ui(en) {
-  return document.documentElement.lang === 'ko' && UI_KO[en] ? UI_KO[en] : en;
+  const lang=window.PATZCOM_I18N?.getLanguage?.() || document.documentElement.lang;
+  if(lang==='ko') return UI_KO[en] || en;
+  return UI_EN[en] || en;
 }
 const R = window.ROOT || '';
 // Product and collection pages share this bundle, so load the language layer
@@ -427,7 +452,7 @@ function initAboutStorePage(){
 function renderCart(){
   const body = document.getElementById('cartbody'); if(!body) return;
   const c = cart(); const ids = Object.keys(c);
-  if(!ids.length){ body.innerHTML = `<p class="muted">Your cart is empty. <a href="${R}collections/all.html" style="color:var(--acc)">Continue shopping →</a></p>`; return; }
+  if(!ids.length){ body.innerHTML = `<p class="muted">Your cart is empty. <a href="${R}collections/all.html" style="color:var(--acc)">Continue shopping →</a></p>`; document.getElementById('checkout').style.display='none'; return; }
   let total = 0;
   body.innerHTML = ids.map(id=>{
     const p = PRODUCTS.find(x=>x.id===id); if(!p) return '';
@@ -442,6 +467,11 @@ function renderCart(){
   total += (cfg.shippingFlat||0);
   document.getElementById('total').textContent = money(total);
   document.getElementById('checkout').style.display='block';
+  const consent=document.getElementById('checkout-terms');
+  if(consent&&!consent.dataset.bound){consent.dataset.bound='true';consent.addEventListener('change',()=>{if(consent.checked)document.getElementById('checkout-terms-error')?.setAttribute('hidden','');renderCart();});}
+  const termsError=document.getElementById('checkout-terms-error');
+  if(new URLSearchParams(location.search).has('payment')&&termsError){termsError.hidden=false;termsError.textContent=isKoreanCheckout()?'결제를 계속하려면 약관을 확인하고 동의해 주세요.':'Please review and accept the terms before continuing to payment.';}
+  if(!document.documentElement.dataset.cartSubmitBound){document.documentElement.dataset.cartSubmitBound='true';document.addEventListener('click',event=>{if(event.target.closest('.payverse-checkout-btn,.nicepay-checkout-btn')&&!requireCheckoutConsent())event.stopImmediatePropagation();},true);}
   mountPayments(total);
 }
 function setQty(id,v){ const c=cart(); v=parseInt(v)||0; if(v<=0) delete c[id]; else c[id]=v; saveCart(c); renderCart(); }
@@ -551,17 +581,15 @@ const LEGACY_CARD_CHECKOUT_ENABLED = false;
 async function mountPayverse(container, items, config){
   container.innerHTML = '<div class="payment-loading">Loading secure Payverse checkout…</div>';
   const korean = isKoreanCheckout();
-  if(!config.payverse?.enabled){
-    container.innerHTML = `<button type="button" class="payverse-checkout-btn" aria-disabled="true">${korean ? 'Payverse로 결제' : 'Pay with Payverse'}</button><small class="payment-provider-note">${korean ? '결제 서비스 준비 중' : 'Payment service coming soon'}</small>`;
-    container.querySelector('button').addEventListener('click', () => setPaymentStatus(korean ? 'Payverse 결제 서비스 준비 중입니다. 다른 결제 수단을 이용해 주세요.' : 'Payverse checkout is coming soon. Please use another payment method.', 'error'));
-    return;
-  }
+  if(!config.payverse?.enabled){container.innerHTML=`<div class="payment-unavailable"><strong>${korean?'PayVerse 결제 설정이 필요합니다.':'PayVerse merchant setup is required.'}</strong><span>${korean?'가맹점 인증정보 등록 후 결제창을 이용할 수 있습니다.':'Checkout will be available after merchant credentials are configured.'}</span></div>`;return;}
+  if(!document.getElementById('checkout-terms')?.checked){container.innerHTML=`<button type="button" class="payverse-checkout-btn" aria-disabled="true">${korean?'PayVerse로 결제':'Pay with PayVerse'}</button><small class="payment-provider-note">${korean?'약관 동의 후 결제 가능':'Accept the terms to continue'}</small>`;return;}
   const response = await fetch(`${R}api/payverse/request`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ items }) });
   const payload = await response.json();
   if(!response.ok || !payload.orderId) throw new Error(payload.message || ''+ui('Payverse payment request could not be created.')+'');
   const payVerse = await loadPayverseSdk(payload.sdk);
   container.innerHTML = `<button type="button" class="payverse-checkout-btn">${korean ? 'Payverse로 결제' : 'Pay with Payverse'}</button><small class="payment-provider-note">${korean ? '해외 카드 결제 · USD' : 'U.S. checkout · USD'}</small>`;
   container.querySelector('button').addEventListener('click', () => {
+    if(!requireCheckoutConsent()) return;
     payVerse.requestUI({
       mid: payload.mid, clientKey: payload.clientKey, reqDate: payload.reqDate, orderId: payload.orderId,
       productName: payload.productName, requestCurrency: payload.requestCurrency, requestAmount: payload.requestAmount,
@@ -573,6 +601,15 @@ async function mountPayverse(container, items, config){
   });
 }
 
+function requireCheckoutConsent(){
+  const checkbox=document.getElementById('checkout-terms');
+  const error=document.getElementById('checkout-terms-error');
+  if(!checkbox||checkbox.checked)return true;
+  if(error){error.hidden=false;error.textContent=isKoreanCheckout()?'결제를 계속하려면 약관을 확인하고 동의해 주세요.':'Please review and accept the terms before continuing to payment.';error.scrollIntoView({behavior:'smooth',block:'center'});}
+  checkbox?.focus();
+  return false;
+}
+
 async function mountNicePay(paypalEl, stripeEl, items, config){
   paypalEl.innerHTML = '<div class="payment-loading">안전한 나이스페이 결제를 준비하는 중…</div>';
   stripeEl.innerHTML = '';
@@ -580,12 +617,14 @@ async function mountNicePay(paypalEl, stripeEl, items, config){
     paypalEl.innerHTML = '<div class="payment-unavailable"><strong>나이스페이 결제가 아직 준비되지 않았습니다.</strong><span>가맹점 MID와 키 등록 후 한국어 홈페이지에서 결제창이 표시됩니다.</span></div>';
     return;
   }
+  if(!document.getElementById('checkout-terms')?.checked){paypalEl.innerHTML='<button type="button" class="nicepay-checkout-btn" aria-disabled="true">나이스페이로 결제하기</button><small class="payment-provider-note">약관 동의 후 결제할 수 있습니다.</small>';return;}
   const response = await fetch(`${R}api/nicepay/request`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ items }) });
   const payload = await response.json();
   if(!response.ok || !payload.moid) throw new Error(payload.message || '나이스페이 결제 요청을 만들 수 없습니다.');
   await loadNicePaySdk();
   paypalEl.innerHTML = `<button type="button" class="nicepay-checkout-btn">나이스페이로 결제하기</button><small class="payment-provider-note">한국어 홈페이지 전용 결제</small>`;
   paypalEl.querySelector('button').addEventListener('click', () => {
+    if(!requireCheckoutConsent()) return;
     const form = document.createElement('form');
     form.name = 'nicePayForm'; form.method = 'post'; form.action = payload.returnUrl; form.acceptCharset = 'UTF-8'; form.style.display = 'none';
     const fields = { GoodsName: payload.goodsName, Amt: payload.amount, MID: payload.mid, EdiDate: payload.ediDate, Moid: payload.moid, SignData: payload.signData, PayMethod: 'CARD', ReturnURL: payload.returnUrl, CharSet: 'utf-8', BuyerEmail: '', GoodsCl: '1' };
@@ -597,7 +636,7 @@ async function mountNicePay(paypalEl, stripeEl, items, config){
   });
 }
 
-async function mountPayments(total){
+async function mountPayments(total, providedConfig){
   const paypalEl = document.getElementById('paypal-button-container');
   const payverseEl = document.getElementById('payverse-button-container');
   const stripeEl = document.getElementById('stripe-checkout-container');
@@ -606,7 +645,7 @@ async function mountPayments(total){
   if(payverseEl) payverseEl.innerHTML = '';
   stripeEl.innerHTML = '';
   try {
-    const config = await loadPaymentConfig();
+    const config = providedConfig || await loadPaymentConfig();
     const items = paymentItems();
     if(isKoreanCheckout()){
       // Korean storefront: NICEPAY first (paypal slot sits above Payverse in the DOM), Payverse second.

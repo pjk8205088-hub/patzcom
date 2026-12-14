@@ -212,10 +212,10 @@ async function readJsonResponse(response, label) {
 
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
-  const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261213-qa-ko$2');
-  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v3'), 'utf8');
+  const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261214-checkout-consent$2');
+  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v4'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v3"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v4"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }

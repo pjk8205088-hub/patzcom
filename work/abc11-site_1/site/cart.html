@@ -22,9 +22,11 @@
 <section class="sec"><div class="wrap page"><h1>Your cart</h1>
 <div id="cartbody"></div>
 <div id="checkout" class="checkout" style="display:none">
-  <div class="totals">Total <b id="total">$0</b></div>
+  <div class="totals"><span data-en="Total" data-ko="합계">Total</span> <b id="total">$0</b></div>
+  <label class="checkout-terms"><input id="checkout-terms" type="checkbox" required><span><span data-en="I agree to the" data-ko="다음 내용을 확인하고 동의합니다:">I agree to the</span> <a href="policies.html#terms" target="_blank" rel="noopener" data-en="Terms of service" data-ko="서비스 이용약관">Terms of service</a>, <a href="policies.html#privacy" target="_blank" rel="noopener" data-en="Privacy policy" data-ko="개인정보처리방침">Privacy policy</a>, and <a href="policies.html#refunds" target="_blank" rel="noopener" data-en="Returns and refunds" data-ko="반품 및 환불 규정">Returns and refunds</a>.</span></label>
+  <p id="checkout-terms-error" class="payment-status error" role="alert" hidden data-en="Please review and accept the terms before continuing to payment." data-ko="결제를 계속하려면 약관을 확인하고 동의해 주세요.">Please review and accept the terms before continuing to payment.</p>
   <div class="checkout-methods">
-    <div class="checkout-method-heading"><strong>Secure checkout</strong><span>Korea: NICEPAY, then Payverse · U.S.: Payverse</span></div>
+    <div class="checkout-method-heading"><strong>Secure checkout</strong><span data-en="Korea: NICEPAY first, then PayVerse · U.S.: PayVerse" data-ko="한국: NICEPAY 우선, PayVerse 보조 · 미국: PayVerse">Korea: NICEPAY first, then PayVerse · U.S.: PayVerse</span></div>
     <div id="payment-status" class="payment-status" role="status" aria-live="polite"></div>
   </div>
   <div class="payment-button-row">
@@ -33,8 +35,8 @@
   </div>
   <div id="stripe-checkout-container" class="stripe-checkout-container"></div>
   <p class="muted">Products displayed on patzcom.com are sold directly by PATZCOM. The final amount and shipping details are verified by the server before payment.</p>
-  <p class="muted">Korean storefront: NICEPAY is the primary option, with Payverse second. U.S. storefront: Payverse.</p>
-  <p class="muted">Seller and site operation are Korea-based, with checkout and policy language prepared for U.S. buyers.</p>
+  <p class="muted" data-en="Korean storefront: NICEPAY is the primary option, with Payverse second. U.S. storefront: Payverse." data-ko="한국어 쇼핑몰: NICEPAY 우선, PayVerse 보조 결제. 미국 쇼핑몰: PayVerse 결제.">Korean storefront: NICEPAY is the primary option, with Payverse second. U.S. storefront: Payverse.</p>
+  <p class="muted" data-en="Seller and site operation are based in South Korea. Payment availability depends on the merchant account configuration." data-ko="판매자와 쇼핑몰 운영 주체는 대한민국에 있습니다. 결제 가능 여부는 가맹점 설정에 따라 달라집니다.">Seller and site operation are based in South Korea. Payment availability depends on the merchant account configuration.</p>
 </div></div></section><footer class="ftr"><div class="wrap ftr-grid">
 <div><div class="logo">PATZCOM</div><p>Your trusted source for premium automotive parts and performance upgrades.</p><p class="pay">Checkout: Payverse (U.S.) · NICEPAY + Payverse (Korea)</p></div>
 <div><h4>Categories</h4><ul><li><a href="collections/brake-pads.html">Brake Pads</a></li><li><a href="collections/big-brake-kit.html">Big Brake Kits</a></li><li><a href="collections/heavy-duty-durability.html">Heavy-Duty Durability</a></li><li><a href="collections/lift-coilover-suspension-kit.html">Lift Coilover Suspension Kit</a></li><li><a href="collections/lowering-spring.html">Lowering Springs</a></li><li><a href="collections/rear-anti-roll-bar.html">Rear Sway Bar</a></li><li><a href="collections/strut-tower-bar-under-bars.html">Strut Tower Bars</a></li></ul></div>

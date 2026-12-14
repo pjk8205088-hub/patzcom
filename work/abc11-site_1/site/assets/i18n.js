@@ -18,6 +18,13 @@
     }
   }
   const translations = {
+    'Checkout is disabled until merchant account credentials are configured.': '가맹점 결제 정보 등록 전까지 결제가 비활성화되어 있습니다.',
+    'Please review and accept the terms before continuing to payment.': '결제를 계속하려면 약관을 확인하고 동의해 주세요.',
+    'I agree to the': '다음 내용을 확인하고 동의합니다:',
+    'Returns and refunds': '반품 및 환불 규정',
+    'Cart could not be saved. Please try again.': '장바구니를 저장하지 못했습니다. 다시 시도해 주세요.',
+    'I agree to the': '다음 내용을 확인하고 동의합니다:',
+    'Returns and refunds': '반품 및 환불 규정',
     'Mon–Fri 09:00–18:00 (ET)': 'Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
     'Mon-Fri 09:00-18:00 (ET)': 'Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
     'Support hours: Monday-Friday, 09:00-18:00 Eastern Time': 'Support hours: Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
@@ -476,6 +483,7 @@
   function applyTranslations() {
     const korean = getLanguage() === 'ko';
     document.documentElement.lang = korean ? 'ko' : 'en';
+    document.querySelectorAll('[data-en][data-ko]').forEach(node=>{const next=node.getAttribute(korean?'data-ko':'data-en');if(next!==null&&node.textContent.trim()!==next)node.textContent=next;});
     // Product detail pages display only the checkout provider for the selected
     // storefront language; remove generic buyer-protection claims everywhere.
     document.querySelectorAll('.pay-panel').forEach((panel) => {
