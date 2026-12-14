@@ -18,6 +18,24 @@
     }
   }
   const translations = {
+    'Mon–Fri 09:00–18:00 (ET)': 'Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
+    'Mon-Fri 09:00-18:00 (ET)': 'Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
+    'Support hours: Monday-Friday, 09:00-18:00 Eastern Time': 'Support hours: Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
+    'Monday-Friday, 09:00-18:00 Eastern Time': 'Monday–Friday, 9:00 AM–6:00 PM Eastern Time',
+    'Business name: PARTSCOMBINED (파츠컴바인드)': 'Business name: PARTSCOMBINED',
+    'Representative: JC LEE (이재철)': 'Representative: JC LEE',
+    'Customer support: sales@patzcom.com': 'Customer support: sales@patzcom.com',
+    'Representative:': 'Representative:',
+    'Telephone:': 'Telephone:',
+    'Business name:': 'Business name:',
+    'Registered address:': 'Registered address:',
+    'About Us': 'About Us',
+    'ABOUT US': 'ABOUT US',
+    '문의하기': 'Contact Us',
+    '홈': 'Home',
+    '카테고리': 'Categories',
+    '장바구니': 'Cart',
+    '한국어 페이지 결제': 'Korean checkout',
     'Browse all vehicles': '전체 차량 보기',
     'View all products': '전체 상품 보기',
     "Korea": "대한민국",
@@ -431,6 +449,17 @@
     return result.replace(/(\d+) items\b/gi, '$1개 상품').replace(/\bUnder (?=[$₩])/g,'미만: ').replace(/\bOver (?=[$₩])/g,'초과: ').replace(/\bto(?=\s*[$₩])/g,'~');
   }
 
+  // Exact Korean strings can come from API responses and controls built after
+  // the initial DOM pass; translate them in English mode as well.
+  const englishUi = {
+    '상품 문의':'Product Q&A','카테고리':'Categories','전체 카테고리':'All categories','상품':'Product','전체 상품':'All products','모든 상품':'All products','상품 정렬':'Sort products','정렬: 관련도순':'Sort: Best match','가격: 낮은 순':'Price: lowest first','가격: 높은 순':'Price: highest first','상품명: 가나다순':'Title: A to Z','상품 설명 포함':'Include description','구매 방식':'Buying format','전체':'All','지금 구매':'Buy it now','재고 있음':'In stock','할인 상품':'On sale','국제 배송':'International shipping','배송지:':'Shipping to:','가격 적용':'Apply price','메시지 보내기':'Send message','문의 내용':'Message','질문 등록':'Post question','전체 상품 보기':'View all products','전체 차량 보기':'Browse all vehicles','브레이크 패드':'Brake Pads','대형 브레이크 키트':'Big Brake Kits','배기 시스템 키트':'Exhaust System Kits','사업자 정보':'Seller information','사업자등록번호':'Business registration number','대표번호':'Telephone','고객 문의':'Customer support','배송 안내':'Shipping','서비스 이용약관':'Terms of service','개인정보처리방침':'Privacy policy','반품 및 환불':'Returns and refunds','환불 규정':'Refund Policy','월요일~금요일':'Monday–Friday','미국 동부 시간':'Eastern Time','영업일 기준 하루 이내':'within one business day','한국에서':'from South Korea','배송 가능':'shipping available','품절':'Out of stock','신상품':'New','배송비':'Shipping','결제 수단':'Payment options','판매자 정보':'Seller information','판매자 문의':'Contact seller','회사 소개':'About Us','문의하기':'Contact Us','홈':'Home','장바구니':'Cart','검색':'Search','상품 정보':'Product information','차량 호환성':'Vehicle fitment','배송, 반품 및 구매 안내':'Shipping, returns and buyer notes','상품 가격은 원화로 환산해 표시됩니다. 적용 환율은 1달러당 1,500원이며 실제 결제는 USD로 진행됩니다.':'Prices are shown in USD on the English storefront.','PARTSCOMBINED (파츠컴바인드)':'PARTSCOMBINED','이재철':'JC LEE'
+  };
+  function translateEnglish(value) {
+    const trimmed=value.trim();
+    if (englishUi[trimmed]) return value.replace(trimmed,englishUi[trimmed]);
+    return Object.entries(englishUi).sort((a,b)=>b[0].length-a[0].length).reduce((text,[ko,en])=>text.split(ko).join(en),value);
+  }
+
   const originals = new WeakMap();
   // Returns the text to show for `current` in the chosen language. The English
   // source is kept per node; if the page changed the node itself, it becomes the new source.
@@ -490,7 +519,7 @@
     nodes.forEach((node) => {
       if (node.parentElement?.closest('script,style,textarea,.bi-en,.bi-ko,[data-no-translate]')) return;
       const current = node.nodeValue || '';
-      const next = localize(node, 'text', current, korean);
+      const next = korean ? localize(node, 'text', current, true) : (node.parentElement?.closest('[data-en][data-ko]') ? current : translateEnglish(current));
       if (next !== current) node.nodeValue = next;
     });
     document.querySelectorAll('img[alt], input[placeholder], textarea[placeholder], [aria-label], meta[name="description"]').forEach((node) => {
@@ -498,7 +527,7 @@
       attributes.forEach((attribute) => {
         const current = node.getAttribute(attribute);
         if (!current) return;
-        const next = localize(node, attribute, current, korean);
+        const next = korean ? localize(node, attribute, current, true) : translateEnglish(current);
         if (next !== current) node.setAttribute(attribute, next);
       });
     });
@@ -508,6 +537,14 @@
     updateSwitcher(korean);
     displayCurrency(korean);
   }
+
+  window.addEventListener('patzcom-language-change', () => {
+    if (getLanguage() !== 'en') return;
+    document.querySelectorAll('[data-merchant-details]').forEach(node => {
+      node.querySelectorAll('li').forEach(item => { item.innerHTML=translateEnglish(item.innerHTML); });
+    });
+    document.querySelectorAll('.ftr-grid li,.ftr-grid p,.ftr-grid h4').forEach(node=>{if(!node.closest('[data-merchant-details]'))node.innerHTML=translateEnglish(node.innerHTML);});
+  });
 
   function updateSwitcher(korean) {
     const button = document.querySelector('.language-switcher');
