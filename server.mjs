@@ -213,9 +213,9 @@ async function readJsonResponse(response, label) {
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
   const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261213-qa-ko$2');
-  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v2'), 'utf8');
+  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v3'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v2"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v3"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
@@ -858,6 +858,8 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   } else if (requestedPath === '/assets/products.json') {
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  } else if (requestedPath === '/assets/i18n.js') {
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=300');
   } else if (requestedPath.startsWith('/assets/')) {
     res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   } else {
