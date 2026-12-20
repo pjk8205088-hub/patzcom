@@ -574,6 +574,9 @@
         next = kept && kept.en === current ? kept.ko : localize(node, 'text', current, true);
       } else if (node.parentElement?.closest('[data-en][data-ko]')) {
         next = current;
+      } else if (originals.get(node)?.get('text')?.applied === current) {
+        next = originals.get(node).get('text').original;
+        originals.get(node).delete('text');
       } else {
         next = translateEnglish(current);
         if (next !== current) koText.set(node, { ko: current, en: next });
