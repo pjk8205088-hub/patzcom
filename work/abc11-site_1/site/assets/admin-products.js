@@ -52,7 +52,7 @@ async function load() {
     const response=await fetch('/api/admin/products',{cache:'no-store'});
     if(response.status===401){location.href='/admin-login.html';return;}
     const data=await response.json(); if(!response.ok) throw new Error(data.error || 'Unable to load listings.');
-    items=data.items;revision=data.revision;selected=new Set([...selected].filter(id=>items.some(p=>p.id===id)));render();$('create').disabled=false;$('export').disabled=false;
+    items=data.items;revision=data.revision;selected=new Set([...selected].filter(id=>items.some(p=>p.id===id)));render();$('create').disabled=false;$('new-listing').disabled=false;$('export').disabled=false;
     $('categories').replaceChildren(...[...new Set(items.map(p=>p.type))].sort().map(type=>{const option=document.createElement('option');option.value=type;return option;}));
   } catch(error){$('status').textContent=error.message;}
 }
@@ -71,7 +71,7 @@ function openEditor(product,{duplicate=false}={}){
   field('images').value=(product?.images || []).join('\n');field('available').checked=product?.available ?? true;
   preview();$('editor').showModal();field('title').focus();
 }
-$('create').onclick=()=>openEditor(null);$('cancel').onclick=()=>{if(!saving)$('editor').close();};
+$('create').onclick=()=>openEditor(null);$('new-listing').onclick=()=>openEditor(null);$('cancel').onclick=()=>{if(!saving)$('editor').close();};
 $('editor').addEventListener('cancel',event=>{if(saving)event.preventDefault();});
 $('search').oninput=render;$('filter').onchange=render;$('reload').onclick=load;field('images').onchange=preview;
 $('select-all').onchange=()=>{const term=$('search').value.trim().toLowerCase(),mode=$('filter').value;const visible=items.filter(p=>[p.title,p.sku,p.id].join(' ').toLowerCase().includes(term)&&(mode==='all'||Boolean(p.available)===(mode==='active')));for(const p of visible)$('select-all').checked?selected.add(p.id):selected.delete(p.id);render();};
@@ -114,9 +114,12 @@ form.onsubmit=async event=>{
   product.price=Number(field('price').value);product.condition=field('condition').value;product.quantity=Number(field('quantity').value);product.available=field('available').checked&&product.quantity>0;product.images=field('images').value.split('\n').map(s=>s.trim()).filter(Boolean);
   saving=true;$('save').disabled=true;$('cancel').disabled=true;$('form-status').textContent='Saving and rebuilding pages...';
   try{
+    const knownIds=new Set(items.map(p=>p.id)),creating=!editing;
     const response=await fetch('/api/admin/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:editing?.id,revision,product})});
     const result=await response.json();if(!response.ok)throw new Error(result.error || 'Save failed.');
-    $('editor').close();await load();$('status').textContent='Saved to PATZCOM. eBay was not changed.';
+    $('editor').close();await load();
+    if(creating){const fresh=items.filter(p=>!knownIds.has(p.id));fresh.forEach(p=>selected.add(p.id));render();$('status').textContent='New listing saved. Use Activate or Pause to control it.';}
+    else $('status').textContent='Saved to PATZCOM. eBay was not changed.';
   }catch(error){$('form-status').textContent=error.message;}
   finally{saving=false;$('save').disabled=false;$('cancel').disabled=false;}
 };
