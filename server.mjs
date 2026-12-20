@@ -247,8 +247,9 @@ function injectAdminKorean(html) {
   return html
     .replace(/<html[^>]*>/i, '<html lang="ko">')
     .replace(/<script[^>]*i18n\.js[^>]*><\/script>/gi, '')
-    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261222"></script>')
+    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261225"></script>')
     .replace('</head>', '<style>#integration-status,#ebay-api,#quick-links,article.panel:has(#token-state){display:none!important}</style></head>')
+    .replace(/assets\/admin-products\.js(\?v=[^"']*)?/g, 'assets/admin-products.js?v=20261225')
     .replace('</body>', '<script src="/assets/admin-fx.js?v=20261224" defer></script></body>');
 }
 async function cachedTransform(filePath, key, build) {
