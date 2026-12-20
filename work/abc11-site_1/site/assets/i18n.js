@@ -8,6 +8,7 @@
       const next = Number(d && d.rate);
       if (next >= 100 && next <= 10000 && next !== krwRate) {
         krwRate = next;
+        translationCache.clear();
         localStorage.setItem('patzcom-krw-rate', String(next));
         if (typeof applyTranslations === 'function') applyTranslations();
       } else if (next >= 100 && next <= 10000) {
@@ -30,6 +31,24 @@
       currencySources.set(node, {source, display});
       if (current !== display) node.nodeValue = display;
     }
+    updateFxNotes(korean);
+  }
+  function updateFxNotes(korean) {
+    document.querySelectorAll('.price.big').forEach((price) => {
+      let note = price.nextElementSibling;
+      const has = Boolean(note && note.classList.contains('fx-basis-note'));
+      if (!korean) { if (has) note.remove(); return; }
+      const text = '※ 달러(USD) 기준 가격 · 1달러 = ₩' + krwRate.toLocaleString('ko-KR') + ' 환율 적용';
+      if (!has) {
+        note = document.createElement('div');
+        note.className = 'fx-basis-note';
+        note.setAttribute('data-no-currency', '');
+        note.setAttribute('data-no-translate', '');
+        note.style.cssText = 'font-size:12px;color:#64748b;margin:2px 0 6px';
+        price.after(note);
+      }
+      if (note.textContent !== text) note.textContent = text;
+    });
   }
   const translations = {
     'Checkout is disabled until merchant account credentials are configured.': '가맹점 결제 정보 등록 전까지 결제가 비활성화되어 있습니다.',
@@ -466,7 +485,7 @@
   const translationCache = new Map();
   function translateString(value) {
     if (translationCache.has(value)) return translationCache.get(value);
-    const translated = translateUncached(value);
+    const translated = translateUncached(value).replace(/1달러당 1,500원/g, '1달러당 ' + krwRate.toLocaleString('ko-KR') + '원');
     if (translationCache.size > 5000) translationCache.clear();
     translationCache.set(value, translated);
     return translated;
