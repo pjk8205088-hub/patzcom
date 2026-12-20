@@ -242,6 +242,13 @@ function addLanguageSwitcher(html) {
   let out = html.replace('</head>', LANGUAGE_SWITCHER_CSS + '</head>');
   return out.replace(/<body[^>]*>/i, (tag) => tag + LANGUAGE_SWITCHER_HTML);
 }
+function injectAdminKorean(html) {
+  // Admin pages are always Korean, independent of the storefront language.
+  return html
+    .replace(/<html[^>]*>/i, '<html lang="ko">')
+    .replace(/<script[^>]*i18n\.js[^>]*><\/script>/gi, '')
+    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261220"></script>');
+}
 async function cachedTransform(filePath, key, build) {
   const info = await stat(filePath);
   const hit = optimizedCache.get(key);
@@ -924,7 +931,7 @@ const server = http.createServer(async (req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   const isAdminPage = /\/admin[^/]*\.html$/i.test(filePath.replace(/\\/g, '/'));
   if (ext === '.html') {
-    const entry = await cachedTransform(filePath, 'html:' + filePath, async () => (isAdminPage ? (x) => x : addLanguageSwitcher)(optimizeImages(injectSharedLanguageLayer(await readFile(filePath)).toString('utf8'))));
+    const entry = await cachedTransform(filePath, 'html:' + filePath, async () => isAdminPage ? injectAdminKorean((await readFile(filePath)).toString('utf8')) : addLanguageSwitcher(optimizeImages(injectSharedLanguageLayer(await readFile(filePath)).toString('utf8'))));
     if (!isAdminPage) {
       res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
       res.setHeader('ETag', entry.etag);
