@@ -248,7 +248,8 @@ function injectAdminKorean(html) {
     .replace(/<html[^>]*>/i, '<html lang="ko">')
     .replace(/<script[^>]*i18n\.js[^>]*><\/script>/gi, '')
     .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261222"></script>')
-    .replace('</body>', '<script src="/assets/admin-fx.js?v=20261223" defer></script></body>');
+    .replace('</head>', '<style>#integration-status,#ebay-api{display:none!important}</style></head>')
+    .replace('</body>', '<script src="/assets/admin-fx.js?v=20261224" defer></script></body>');
 }
 async function cachedTransform(filePath, key, build) {
   const info = await stat(filePath);
@@ -263,9 +264,9 @@ async function cachedTransform(filePath, key, build) {
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
   const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261221-qna$2');
-  if (/assets\/i18n\.js/.test(text)) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261223-fx'), 'utf8');
+  if (/assets\/i18n\.js/.test(text)) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261224-fx2'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261223-fx"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261224-fx2"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
