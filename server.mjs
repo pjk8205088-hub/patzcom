@@ -247,7 +247,7 @@ function injectAdminKorean(html) {
   return html
     .replace(/<html[^>]*>/i, '<html lang="ko">')
     .replace(/<script[^>]*i18n\.js[^>]*><\/script>/gi, '')
-    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261220"></script>');
+    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261221"></script>');
 }
 async function cachedTransform(filePath, key, build) {
   const info = await stat(filePath);
