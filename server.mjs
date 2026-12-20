@@ -121,6 +121,15 @@ function hashAdminPassword(password, salt = crypto.randomBytes(16).toString('hex
 
 async function getAdminAccount() {
   let account = await readState('admin-account', 'primary');
+  // When PATZCOM_ADMIN_PASSWORD is set it is the source of truth for the admin password.
+  if (account && process.env.PATZCOM_ADMIN_PASSWORD) {
+    const current = hashAdminPassword(process.env.PATZCOM_ADMIN_PASSWORD, account.salt).hash;
+    if (current !== account.hash) {
+      const { salt, hash } = hashAdminPassword(process.env.PATZCOM_ADMIN_PASSWORD);
+      account = { ...account, email: adminEmail.toLowerCase(), salt, hash, updatedAt: new Date().toISOString() };
+      await writeState('admin-account', 'primary', account);
+    }
+  }
   if (!account) {
     const { salt, hash } = hashAdminPassword(adminPassword);
     account = { email: adminEmail.toLowerCase(), salt, hash, createdAt: new Date().toISOString() };
