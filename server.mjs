@@ -226,7 +226,7 @@ function optimizeImages(text) {
   return out.replace(/<head[^>]*>/i, (tag) => tag + head);
 }
 
-const LANGUAGE_SWITCHER_CSS = '<style id="patzcom-language-switcher-critical">.language-switcher{position:fixed!important;top:2px!important;right:12px!important;z-index:2147483000;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;gap:8px;padding:2px 9px!important;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#475569;font-size:11px!important;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.12)}.language-switcher .language-option{flex:1 1 0;text-align:center;padding:6px 0}.language-switcher .language-option.active{color:#1d4ed8;font-weight:700}.language-switcher .language-divider{color:#cbd5e1}@media(min-width:721px){.language-switcher{top:4px!important;right:14px!important;width:150px;height:51px;padding:0 12px!important;gap:6px;font-size:15px!important;border-radius:999px}.language-switcher .language-option{padding:14px 0}.hdr-r{margin-right:170px!important}.top-links.right{margin-right:170px!important}}</style>';
+const LANGUAGE_SWITCHER_CSS = '<style id="patzcom-language-switcher-critical">.language-switcher{position:fixed!important;top:2px!important;right:12px!important;z-index:2147483000;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;gap:8px;padding:2px 9px!important;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#475569;font-size:11px!important;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.12)}.language-switcher .language-option{flex:1 1 0;text-align:center;padding:6px 0}.language-switcher .language-option,.language-switcher .language-option.active{font-weight:600!important}.language-switcher .language-option.active{color:#1d4ed8}.language-switcher{contain:layout paint;transition:none!important}.language-switcher *{transition:none!important}html{scrollbar-gutter:stable}.language-switcher .language-divider{color:#cbd5e1}@media(min-width:721px){.language-switcher{top:4px!important;right:14px!important;width:150px;height:51px;padding:0 12px!important;gap:6px;font-size:15px!important;border-radius:999px}.language-switcher .language-option{padding:14px 0}.hdr-r{margin-right:170px!important}.top-links.right{margin-right:170px!important}}</style>';
 const LANGUAGE_SWITCHER_HTML = '<div class="language-switcher" role="group" aria-label="Choose language"><span class="language-option" data-lang="en" role="button" tabindex="0">English</span><span class="language-divider">|</span><span class="language-option active" data-lang="ko" role="button" tabindex="0">한국어</span></div>';
 function addLanguageSwitcher(html) {
   if (html.includes('class="language-switcher"')) return html;
@@ -246,9 +246,9 @@ async function cachedTransform(filePath, key, build) {
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
   const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-fast$2');
-  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261220-lang4'), 'utf8');
+  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261220-lang5'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261220-lang4"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261220-lang5"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
