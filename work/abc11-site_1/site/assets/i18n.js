@@ -595,21 +595,28 @@
     const button = document.createElement('div');
     button.setAttribute('role', 'group');
     button.className = 'language-switcher';
+    const switchLanguage = (target) => {
+      const lang = target?.dataset?.lang;
+      if (!['ko', 'en'].includes(lang)) return;
+      localStorage.setItem(STORAGE_KEY, lang);
+      sessionStorage.setItem('patzcom-detected-language', lang);
+      sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
+      // Apply in place so every page, including product details, changes
+      // immediately and does not lose the user's choice during a reload.
+      applyTranslations();
+      window.dispatchEvent(new CustomEvent('patzcom-language-change', { detail: { lang } }));
+    };
     button.addEventListener('click', (event) => {
       const target = event.target.closest('[data-lang]');
       if (!target) return;
-      localStorage.setItem(STORAGE_KEY, target.dataset.lang);
-      // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
-      location.reload();
+      switchLanguage(target);
     });
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       const target = event.target.closest('[data-lang]');
       if (!target) return;
       event.preventDefault();
-      localStorage.setItem(STORAGE_KEY, target.dataset.lang);
-      // Reload so JS-rendered lists (search, filters, cart, Q&A) are rebuilt in the new language.
-      location.reload();
+      switchLanguage(target);
     });
     const anchor = document.querySelector('.top-links.right, .hdr-top, header, body');
     anchor?.append(button);
