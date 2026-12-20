@@ -1,6 +1,20 @@
 (() => {
   const STORAGE_KEY = 'patzcom-language';
   const COUNTRY_LANGUAGE_KEY = 'patzcom-country-language-initialized';
+  // USD -> KRW display rate, adjustable from the admin page (/api/fx-rate). 1500 until loaded.
+  let krwRate = Number(localStorage.getItem('patzcom-krw-rate')) || 1500;
+  if (!location.pathname.includes('admin')) {
+    fetch('/api/fx-rate').then((r) => r.json()).then((d) => {
+      const next = Number(d && d.rate);
+      if (next >= 100 && next <= 10000 && next !== krwRate) {
+        krwRate = next;
+        localStorage.setItem('patzcom-krw-rate', String(next));
+        if (typeof applyTranslations === 'function') applyTranslations();
+      } else if (next >= 100 && next <= 10000) {
+        localStorage.setItem('patzcom-krw-rate', String(next));
+      }
+    }).catch(() => {});
+  }
   const currencySources = new WeakMap();
   function displayCurrency(korean) {
     if (location.pathname.includes('admin')) return;
@@ -12,7 +26,7 @@
       const saved = currencySources.get(node);
       const source = saved?.display === current ? saved.source : current;
       if (!/\$\s*\d/.test(source)) continue;
-      const display = korean ? source.replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g, (_, value) => '₩' + Math.round(Number(value.replace(/,/g, '')) * 1500).toLocaleString('ko-KR')) : source;
+      const display = korean ? source.replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/g, (_, value) => '₩' + Math.round(Number(value.replace(/,/g, '')) * krwRate).toLocaleString('ko-KR')) : source;
       currencySources.set(node, {source, display});
       if (current !== display) node.nodeValue = display;
     }
