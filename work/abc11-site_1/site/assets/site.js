@@ -134,7 +134,7 @@ function addToCart(id){
   const b = document.querySelector('.btn.add'); if(b){ b.textContent=''+ui('Added ✓')+''; setTimeout(()=>b.textContent=''+ui('Add to cart')+'',1200); }
 }
 function setMain(el){
-  document.getElementById('mainimg').src = el.src;
+  document.getElementById('mainimg').src = el.dataset.full || el.src;
   document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('on')); el.classList.add('on');
 }
 function enhanceGallery(){
