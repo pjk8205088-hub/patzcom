@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -211,12 +212,43 @@ async function readJsonResponse(response, label) {
   }
 }
 
+
+// ---- Performance: smaller eBay images, cached HTML/JSON transforms ----
+const optimizedCache = new Map();
+function optimizeImages(text) {
+  const sized = (url, size) => url.replace(/s-l\d+(\.[a-z]+)/i, 's-l' + size + '$1');
+  let out = text.replace(/<img id="mainimg" src="([^"]+)"/g, (m, src) => '<img id="mainimg" fetchpriority="high" decoding="async" src="' + sized(src, 800) + '"');
+  out = out.replace(/<img class="thumb( on)?" src="([^"]+)"/g, (m, on, src) => '<img class="thumb' + (on || '') + '" loading="lazy" decoding="async" width="64" height="64" data-full="' + sized(src, 800) + '" src="' + sized(src, 140) + '"');
+  out = out.replace(/(https:\/\/i\.ebayimg\.com\/[^"'\s)]*?)s-l1600(\.[a-z]+)/gi, '$1s-l400$2');
+  const main = out.match(/<img id="mainimg"[^>]*src="([^"]+)"/);
+  let head = '<link rel="preconnect" href="https://i.ebayimg.com" crossorigin>';
+  if (main) head += '<link rel="preload" as="image" href="' + main[1] + '" fetchpriority="high">';
+  return out.replace(/<head[^>]*>/i, (tag) => tag + head);
+}
+
+const LANGUAGE_SWITCHER_CSS = '<style id="patzcom-language-switcher-critical">.language-switcher{position:fixed!important;top:10px;right:20px;z-index:2147483000;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#475569;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.12)}.language-switcher .language-option.active{color:#1d4ed8;font-weight:700}.language-switcher .language-divider{color:#cbd5e1}@media(max-width:720px){.language-switcher{top:8px;right:10px;padding:7px 10px}}</style>';
+const LANGUAGE_SWITCHER_HTML = '<div class="language-switcher" role="group" aria-label="Choose language"><span class="language-option active" data-lang="ko" role="button" tabindex="0">한국어</span><span class="language-divider">|</span><span class="language-option" data-lang="en" role="button" tabindex="0">English</span></div>';
+function addLanguageSwitcher(html) {
+  if (html.includes('class="language-switcher"')) return html;
+  let out = html.replace('</head>', LANGUAGE_SWITCHER_CSS + '</head>');
+  return out.replace(/<body[^>]*>/i, (tag) => tag + LANGUAGE_SWITCHER_HTML);
+}
+async function cachedTransform(filePath, key, build) {
+  const info = await stat(filePath);
+  const hit = optimizedCache.get(key);
+  if (hit && hit.mtime === info.mtimeMs) return hit;
+  const body = Buffer.from(await build(), 'utf8');
+  const entry = { mtime: info.mtimeMs, body, etag: '"' + createHash('sha1').update(body).digest('hex').slice(0, 20) + '"' };
+  optimizedCache.set(key, entry);
+  return entry;
+}
+
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
-  const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261214-checkout-consent$2');
-  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261214-locale-v4'), 'utf8');
+  const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-fast$2');
+  if (text.includes('/assets/i18n.js')) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261220-lang'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261214-locale-v4"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261220-lang"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
@@ -306,7 +338,6 @@ const server = http.createServer(async (req, res) => {
         await markContactMessage(saved.id, { status: 'sent', sentAt: new Date() });
         return json(res, 201, { ok: true, message: 'Your message was sent successfully.' });
       } catch (error) {
-        console.error('contact mail failed', error.code || '', error.responseCode || '', error.message);
         await markContactMessage(saved.id, { status: 'email_failed', error: error.message });
         return json(res, 202, { ok: true, queued: true, message: 'Your message was saved. Email delivery is pending.' });
       }
@@ -317,14 +348,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/visitor-locale' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'private, no-store');
-    const country = String(
-      req.headers['cf-ipcountry'] ||
-      req.headers['x-vercel-ip-country'] ||
-      req.headers['x-country-code'] ||
-      req.headers['x-forwarded-country'] ||
-      req.headers['x-geo-country'] ||
-      '',
-    ).trim().toUpperCase();
+    const country = String(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || '').toUpperCase();
     return json(res, 200, { country_code: /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null });
   }
 
@@ -886,14 +910,24 @@ const server = http.createServer(async (req, res) => {
   } else if (requestedPath.startsWith('/assets/')) {
     res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   } else {
-    // Storefront HTML is language-neutral (the client applies the selected
-    // language), so let the CDN reuse it briefly while revalidating in the
-    // background. This removes the blank wait when opening product details.
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 'no-cache');
   }
-  if (path.extname(filePath).toLowerCase() === '.html') {
-    const html = await readFile(filePath);
-    return res.end(injectSharedLanguageLayer(html));
+  const ext = path.extname(filePath).toLowerCase();
+  const isAdminPage = /\/admin[^/]*\.html$/i.test(filePath.replace(/\\/g, '/'));
+  if (ext === '.html') {
+    const entry = await cachedTransform(filePath, 'html:' + filePath, async () => (isAdminPage ? (x) => x : addLanguageSwitcher)(optimizeImages(injectSharedLanguageLayer(await readFile(filePath)).toString('utf8'))));
+    if (!isAdminPage) {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+      res.setHeader('ETag', entry.etag);
+      if (req.headers['if-none-match'] === entry.etag) { res.statusCode = 304; return res.end(); }
+    }
+    return res.end(entry.body);
+  }
+  if (requestedPath === '/assets/products.json') {
+    const entry = await cachedTransform(filePath, 'json:' + filePath, async () => (await readFile(filePath, 'utf8')).replace(/s-l1600/g, 's-l400'));
+    res.setHeader('ETag', entry.etag);
+    if (req.headers['if-none-match'] === entry.etag) { res.statusCode = 304; return res.end(); }
+    return res.end(entry.body);
   }
   createReadStream(filePath)
     .on('error', () => {
