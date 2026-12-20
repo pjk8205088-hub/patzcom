@@ -84,7 +84,11 @@ const R = window.ROOT || '';
 if (!document.querySelector('script[data-patzcom-i18n], script[src*="i18n.js"]')) {
   const i18nScript = document.createElement('script');
   i18nScript.dataset.patzcomI18n = 'true';
-  i18nScript.src = `${R}assets/i18n.js?v=20261214-locale-v3`;
+  i18nScript.src = `${R}assets/i18n.js?v=20261220-locale-v4`;
+  // The language bundle is loaded after this shared script on generated pages.
+  // Re-apply once it is ready so product detail pages cannot remain in the
+  // HTML's English fallback while the Korean language is selected.
+  i18nScript.addEventListener('load', () => window.PATZCOM_I18N?.apply?.());
   document.head.appendChild(i18nScript);
 }
 let PRODUCTS = [];
