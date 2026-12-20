@@ -10,8 +10,8 @@
     box.setAttribute('aria-label', '한국 영어 금액 조정');
     box.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-left:16px;padding:4px 12px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;font-size:13px;white-space:nowrap';
     box.innerHTML = '<strong style="color:#0f172a">한국↔영어 금액 조정</strong>' +
-      '<span style="color:#475569">$1 = ₩</span>' +
-      '<input id="fx-rate" type="number" min="100" max="10000" step="0.01" inputmode="decimal" style="width:84px;padding:4px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit" aria-label="1달러당 원화 환율">' +
+      '<span style="color:#475569">달러 기준 $1 = ₩</span>' +
+      '<input id="fx-rate" type="number" min="100" max="10000" step="any" inputmode="decimal" style="width:84px;padding:4px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit" aria-label="1달러당 원화 환율">' +
       '<button type="submit" style="padding:5px 14px;border:0;border-radius:999px;background:#3665f3;color:#fff;font:inherit;font-weight:700;cursor:pointer">저장</button>' +
       '<span id="fx-note" style="color:#475569;min-width:150px"></span>';
     row.appendChild(box);
@@ -19,7 +19,7 @@
     function preview() {
       var r = Number(input.value);
       note.style.color = '#475569';
-      note.textContent = r > 0 ? '예) $100 = ₩' + Math.round(100 * r).toLocaleString('ko-KR') : '';
+      note.textContent = r > 0 ? '달러 기준 · $100 = ₩' + Math.round(100 * r).toLocaleString('ko-KR') : '';
     }
     input.addEventListener('input', preview);
     fetch('/api/fx-rate', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -36,7 +36,7 @@
           if (!res.ok) throw new Error(res.d.message || res.d.error || '저장에 실패했습니다.');
           input.value = res.d.rate;
           note.style.color = '#15803d';
-          note.textContent = '저장됨 · $100 = ₩' + Math.round(100 * res.d.rate).toLocaleString('ko-KR');
+          note.textContent = '저장됨 · 달러 기준 $100 = ₩' + Math.round(100 * res.d.rate).toLocaleString('ko-KR');
         })
         .catch(function (err) { note.style.color = '#b91c1c'; note.textContent = /Admin login/.test(err.message) ? '로그인이 필요합니다.' : (/between 100/.test(err.message) ? '100~10,000 사이로 입력하세요.' : '저장에 실패했습니다.'); });
     });
