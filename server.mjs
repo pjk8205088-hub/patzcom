@@ -886,7 +886,10 @@ const server = http.createServer(async (req, res) => {
   } else if (requestedPath.startsWith('/assets/')) {
     res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   } else {
-    res.setHeader('Cache-Control', 'no-cache');
+    // Storefront HTML is language-neutral (the client applies the selected
+    // language), so let the CDN reuse it briefly while revalidating in the
+    // background. This removes the blank wait when opening product details.
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   }
   if (path.extname(filePath).toLowerCase() === '.html') {
     const html = await readFile(filePath);
