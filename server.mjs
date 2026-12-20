@@ -247,7 +247,8 @@ function injectAdminKorean(html) {
   return html
     .replace(/<html[^>]*>/i, '<html lang="ko">')
     .replace(/<script[^>]*i18n\.js[^>]*><\/script>/gi, '')
-    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261222"></script>');
+    .replace(/<head[^>]*>/i, (tag) => tag + '<script src="/assets/admin-ko.js?v=20261222"></script>')
+    .replace('</body>', '<script src="/assets/admin-fx.js?v=20261223" defer></script></body>');
 }
 async function cachedTransform(filePath, key, build) {
   const info = await stat(filePath);
@@ -262,9 +263,9 @@ async function cachedTransform(filePath, key, build) {
 function injectSharedLanguageLayer(body) {
   if (!body.toString().includes('</head>')) return body;
   const text = body.toString('utf8').replace(/((?:src|href)=["'](?:\.\.\/|\/)?assets\/site\.(?:js|css))(?:\?[^"']*)?(["'])/g, '$1?v=20261221-qna$2');
-  if (/assets\/i18n\.js/.test(text)) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261221-lang7'), 'utf8');
+  if (/assets\/i18n\.js/.test(text)) return Buffer.from(text.replace(/(assets\/i18n\.js)(?:\?[^"']*)?/g, '$1?v=20261223-fx'), 'utf8');
   const root = text.includes('href="../assets/') ? '../' : '';
-  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261221-lang7"></script>`;
+  const script = `<script defer data-patzcom-i18n src="${root}assets/i18n.js?v=20261223-fx"></script>`;
   const galleryStyle = '<style id="patzcom-horizontal-gallery">.detail-white-page .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.detail-white-page .thumb{flex:0 0 64px}.detail-white-page .gallery-controls{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}</style>';
   return Buffer.from(text.replace('</head>', `${galleryStyle}${script}</head>`), 'utf8');
 }
@@ -366,6 +367,28 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     const country = String(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || '').toUpperCase();
     return json(res, 200, { country_code: /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null });
+  }
+
+  if (pathname === '/api/fx-rate' && req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+    const stored = await readState('settings', 'krw-rate').catch(() => null);
+    const rate = Number(stored?.rate);
+    return json(res, 200, { rate: rate >= 100 && rate <= 10000 ? rate : 1500, updatedAt: stored?.updatedAt || null });
+  }
+
+  if (pathname === '/api/admin/fx-rate' && req.method === 'POST') {
+    if (!adminSession) return json(res, 401, { error: 'Admin login required' });
+    if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) return json(res, 403, { error: 'Cross-site request rejected' });
+    try {
+      const body = JSON.parse(await readBody(req, 2000) || '{}');
+      const rate = Math.round(Number(body.rate) * 100) / 100;
+      if (!Number.isFinite(rate) || rate < 100 || rate > 10000) return json(res, 400, { ok: false, message: 'Rate must be between 100 and 10000 KRW per USD.' });
+      const record = { rate, updatedAt: new Date().toISOString(), by: adminSession.email || adminEmail };
+      await writeState('settings', 'krw-rate', record);
+      return json(res, 200, { ok: true, ...record });
+    } catch (error) {
+      return json(res, 400, { ok: false, message: 'Unable to save the exchange rate.' });
+    }
   }
 
   if (pathname === '/api/health') {
