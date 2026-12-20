@@ -37,6 +37,7 @@
   [/^(.+) · needs setup$/, (m)=>`${m[1]} · 설정 필요`],
   [/^(.+) × (\d+)$/, (m)=>`${m[1]} × ${m[2]}`]
   ];
+  var titleMap = {};
   var lowerDict = {};
   Object.keys(DICT).forEach(function (k) { lowerDict[k.toLowerCase()] = DICT[k]; });
   function translate(raw) {
@@ -51,6 +52,7 @@
         if (m) { hit = PATTERNS[i][1](m); break; }
       }
     }
+    if (hit === undefined && titleMap[core]) hit = titleMap[core];
     return hit === undefined ? raw : lead + hit + trail;
   }
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
@@ -99,5 +101,13 @@
   });
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS.concat(['value']) });
   document.addEventListener('DOMContentLoaded', function () { run(document.body); document.title = translate(document.title); });
+  // Product titles are catalog data; show their Korean title (titleKo) when the catalog has one.
+  try {
+    fetch('/assets/products.json').then(function (r) { return r.json(); }).then(function (items) {
+      items.forEach(function (p) { if (p && p.title && p.titleKo) titleMap[String(p.title).replace(/\s+/g, ' ').trim()] = p.titleKo; });
+      var again = function () { if (document.body) run(document.body); };
+      again(); setTimeout(again, 1500); setTimeout(again, 4000);
+    }).catch(function () {});
+  } catch (e) {}
   window.PATZCOM_ADMIN_KO = { translate: translate };
 })();
