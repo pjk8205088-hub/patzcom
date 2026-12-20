@@ -416,16 +416,18 @@
     'Shift Knobs': '변속 손잡이',
     'Switches & Controls': '스위치 및 제어 장치',
   };
-  // Keep the existing English storefront as the first-visit default. The user's
-  // choice is persisted so every later page, including product detail pages,
-  // opens in the selected language.
+  // A deliberate language choice is persisted. On a first visit, the country
+  // returned by the server/CDN is the source of truth: Korea gets Korean and
+  // every other country gets English. The browser language is only a temporary
+  // fallback while the country lookup is in flight.
   function getLanguage() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ko' || saved === 'en') return saved;
     const detected = sessionStorage.getItem('patzcom-detected-language');
     if (detected) return detected;
-    // First visit: use the browser language as a provisional choice, then ask the
-    // country lookup. A failed lookup is not saved, so the next page tries again.
+    // First visit: use the browser language only as a provisional choice, then
+    // immediately replace it with the country result. A failed lookup is not
+    // saved, so a later page can retry.
     const provisional = (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en';
     if (!sessionStorage.getItem(COUNTRY_LANGUAGE_KEY)) {
       sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, 'pending');
@@ -437,7 +439,8 @@
         .then(location => {
           if (!location?.country_code) throw new Error('no country');
           if (localStorage.getItem(STORAGE_KEY)) return;
-          sessionStorage.setItem('patzcom-detected-language', location.country_code === 'KR' ? 'ko' : 'en');
+          const countryCode = String(location.country_code || '').trim().toUpperCase();
+          sessionStorage.setItem('patzcom-detected-language', countryCode === 'KR' ? 'ko' : 'en');
           sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
           applyTranslations();
         })

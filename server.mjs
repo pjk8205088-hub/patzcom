@@ -317,7 +317,14 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/visitor-locale' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'private, no-store');
-    const country = String(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || '').toUpperCase();
+    const country = String(
+      req.headers['cf-ipcountry'] ||
+      req.headers['x-vercel-ip-country'] ||
+      req.headers['x-country-code'] ||
+      req.headers['x-forwarded-country'] ||
+      req.headers['x-geo-country'] ||
+      '',
+    ).trim().toUpperCase();
     return json(res, 200, { country_code: /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null });
   }
 
