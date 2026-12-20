@@ -472,11 +472,35 @@
   const englishUi = {
     '상품 문의':'Product Q&A','카테고리':'Categories','전체 카테고리':'All categories','상품':'Product','전체 상품':'All products','모든 상품':'All products','상품 정렬':'Sort products','정렬: 관련도순':'Sort: Best match','가격: 낮은 순':'Price: lowest first','가격: 높은 순':'Price: highest first','상품명: 가나다순':'Title: A to Z','상품 설명 포함':'Include description','구매 방식':'Buying format','전체':'All','지금 구매':'Buy it now','재고 있음':'In stock','할인 상품':'On sale','국제 배송':'International shipping','배송지:':'Shipping to:','가격 적용':'Apply price','메시지 보내기':'Send message','문의 내용':'Message','질문 등록':'Post question','전체 상품 보기':'View all products','전체 차량 보기':'Browse all vehicles','브레이크 패드':'Brake Pads','대형 브레이크 키트':'Big Brake Kits','배기 시스템 키트':'Exhaust System Kits','사업자 정보':'Seller information','사업자등록번호':'Business registration number','대표번호':'Telephone','고객 문의':'Customer support','배송 안내':'Shipping','서비스 이용약관':'Terms of service','개인정보처리방침':'Privacy policy','반품 및 환불':'Returns and refunds','환불 규정':'Refund Policy','월요일~금요일':'Monday–Friday','미국 동부 시간':'Eastern Time','영업일 기준 하루 이내':'within one business day','한국에서':'from South Korea','배송 가능':'shipping available','품절':'Out of stock','신상품':'New','배송비':'Shipping','결제 수단':'Payment options','판매자 정보':'Seller information','판매자 문의':'Contact seller','회사 소개':'About Us','문의하기':'Contact Us','홈':'Home','장바구니':'Cart','검색':'Search','상품 정보':'Product information','차량 호환성':'Vehicle fitment','배송, 반품 및 구매 안내':'Shipping, returns and buyer notes','상품 가격은 원화로 환산해 표시됩니다. 적용 환율은 1달러당 1,500원이며 실제 결제는 USD로 진행됩니다.':'Prices are shown in USD on the English storefront.','PARTSCOMBINED (파츠컴바인드)':'PARTSCOMBINED','이재철':'JC LEE'
   };
+  const englishExtra = {
+    '차체 몰딩 및 장식':'Body Moldings & Trims','브레이크 캘리퍼 및 브래킷':'Brake Calipers & Brackets','브레이크 디스크 로터':'Brake Disc Rotors','브레이크 호스 및 라인':'Brake Hoses, Lines & Fittings','브레이크 패드':'Brake Pads','도어 핸들':'Door Handles','ECU 및 컴퓨터 모듈':'ECUs & Computer Modules','배기 파이프 및 팁':'Exhaust Pipes & Tips','배기 시스템 키트':'Exhaust System Kits','연료 도어 및 부품':'Fuel Doors & Components','판스프링 및 코일스프링':'Leaf & Coil Springs','리프트 코일오버 서스펜션 킷':'Lift Coilover Suspension Kit','로워링 스프링':'Lowering Springs','매니폴드 및 헤더':'Manifolds & Headers','기타':'Other','기타 브레이크 부품':'Other Brake Parts','기타 외장 부품 및 액세서리':'Other Exterior Parts & Accessories','기어 노브':'Shift Knobs','쇼크·스트럿 마운트':'Shock & Strut Mounts','쇼크·스트럿 및 어셈블리':'Shocks, Struts & Assemblies','스웨이바·링크·부싱':'Sway Bars, Links & Bushings','스위치 및 컨트롤':'Switches & Controls','트림':'Trim',
+    '카테고리별 쇼핑':'Shop by category','추천 카테고리':'Featured categories','등록 상품':'listed products','내 판매자 관리':'My Seller Hub','차량별 쇼핑':'Shop by vehicle',
+  };
+  const reverseKo = (() => {
+    const map = {};
+    [translations, vehicleTerms, productTerms].forEach((source) => Object.entries(source).forEach(([en, ko]) => { if (typeof ko === 'string' && ko && !map[ko]) map[ko] = en; }));
+    return map;
+  })();
+  const koEnPairs = [...Object.entries(englishExtra), ...Object.entries(englishUi)].sort((a,b)=>b[0].length-a[0].length);
+  const reversePairs = Object.entries(reverseKo).filter(([ko]) => ko.length >= 2).sort((a,b)=>b[0].length-a[0].length);
+  const englishCache = new Map();
   function translateEnglish(value) {
-    const trimmed=value.trim();
-    if (englishUi[trimmed]) return value.replace(trimmed,englishUi[trimmed]);
-    return Object.entries(englishUi).sort((a,b)=>b[0].length-a[0].length).reduce((text,[ko,en])=>text.split(ko).join(en),value);
+    if (!/[가-힣]/.test(value)) return value;
+    if (englishCache.has(value)) return englishCache.get(value);
+    const trimmed = value.trim();
+    const exact = englishExtra[trimmed] || englishUi[trimmed] || reverseKo[trimmed];
+    let result;
+    if (exact) result = value.replace(trimmed, exact);
+    else {
+      result = value.replace(/(\d[\d,]*)\s*개\s*등록\s*상품/g, '$1 listed products').replace(/(\d[\d,]*)\s*개\s*상품/g, '$1 products');
+      result = koEnPairs.reduce((text,[ko,en]) => text.split(ko).join(en), result);
+      if (/[가-힣]/.test(result)) result = reversePairs.reduce((text,[ko,en]) => text.split(ko).join(en), result);
+    }
+    if (englishCache.size > 5000) englishCache.clear();
+    englishCache.set(value, result);
+    return result;
   }
+  const koText = new WeakMap();
 
   const originals = new WeakMap();
   // Returns the text to show for `current` in the chosen language. The English
@@ -544,7 +568,16 @@
     nodes.forEach((node) => {
       if (node.parentElement?.closest('script,style,textarea,.bi-en,.bi-ko,[data-no-translate]')) return;
       const current = node.nodeValue || '';
-      const next = korean ? localize(node, 'text', current, true) : (node.parentElement?.closest('[data-en][data-ko]') ? current : translateEnglish(current));
+      let next;
+      if (korean) {
+        const kept = koText.get(node);
+        next = kept && kept.en === current ? kept.ko : localize(node, 'text', current, true);
+      } else if (node.parentElement?.closest('[data-en][data-ko]')) {
+        next = current;
+      } else {
+        next = translateEnglish(current);
+        if (next !== current) koText.set(node, { ko: current, en: next });
+      }
       if (next !== current) node.nodeValue = next;
     });
     document.querySelectorAll('img[alt], input[placeholder], textarea[placeholder], [aria-label], meta[name="description"]').forEach((node) => {
