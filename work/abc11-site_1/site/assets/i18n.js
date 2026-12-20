@@ -610,7 +610,7 @@
   function updateSwitcher(korean) {
     const button = document.querySelector('.language-switcher');
     if (button) {
-      const markup = `<span class="language-option ${korean ? 'active' : ''}" data-lang="ko" role="button" tabindex="0">한국어</span><span class="language-divider">|</span><span class="language-option ${!korean ? 'active' : ''}" data-lang="en" role="button" tabindex="0">English</span>`;
+      const markup = `<span class="language-option ${!korean ? 'active' : ''}" data-lang="en" role="button" tabindex="0">English</span><span class="language-divider">|</span><span class="language-option ${korean ? 'active' : ''}" data-lang="ko" role="button" tabindex="0">한국어</span>`;
       if (button.innerHTML !== markup) button.innerHTML = markup;
       button.setAttribute('aria-label', korean ? '언어 선택' : 'Choose language');
     }
