@@ -306,6 +306,7 @@ const server = http.createServer(async (req, res) => {
         await markContactMessage(saved.id, { status: 'sent', sentAt: new Date() });
         return json(res, 201, { ok: true, message: 'Your message was sent successfully.' });
       } catch (error) {
+        console.error('contact mail failed', error.code || '', error.responseCode || '', error.message);
         await markContactMessage(saved.id, { status: 'email_failed', error: error.message });
         return json(res, 202, { ok: true, queued: true, message: 'Your message was saved. Email delivery is pending.' });
       }
@@ -904,3 +905,4 @@ server.listen(port, '0.0.0.0', () => {
     })
     .catch((error) => console.error(`PostgreSQL initialization failed: ${error.message}`));
 });
+
