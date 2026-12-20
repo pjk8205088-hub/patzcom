@@ -601,9 +601,13 @@
       localStorage.setItem(STORAGE_KEY, lang);
       sessionStorage.setItem('patzcom-detected-language', lang);
       sessionStorage.setItem(COUNTRY_LANGUAGE_KEY, '1');
-      // Apply in place so every page, including product details, changes
-      // immediately and does not lose the user's choice during a reload.
-      applyTranslations();
+      // Flip the bilingual CSS immediately; this makes the visible page change
+      // in the same event before the more expensive text/attribute pass runs.
+      document.documentElement.lang = lang;
+      updateSwitcher(lang === 'ko');
+      // Apply the remaining product text, attributes, currency and dynamic UI
+      // in the next frame without reloading the page.
+      requestAnimationFrame(() => applyTranslations());
       window.dispatchEvent(new CustomEvent('patzcom-language-change', { detail: { lang } }));
     };
     button.addEventListener('click', (event) => {
