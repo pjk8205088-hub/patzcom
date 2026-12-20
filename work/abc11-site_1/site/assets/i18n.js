@@ -605,8 +605,8 @@
   }
 
   function mountSwitcher() {
-    if (document.querySelector('.language-switcher')) return;
-    const button = document.createElement('div');
+    const existing = document.querySelector('.language-switcher');
+    const button = existing || document.createElement('div');
     button.setAttribute('role', 'group');
     button.className = 'language-switcher';
     const switchLanguage = (target) => {
@@ -637,7 +637,7 @@
       switchLanguage(target);
     });
     const anchor = document.querySelector('.top-links.right, .hdr-top, header, body');
-    anchor?.append(button);
+    if (!existing) anchor?.append(button);
     applyTranslations();
   }
 
