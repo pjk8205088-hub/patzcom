@@ -118,6 +118,13 @@ function initContactForm(){
   const form = document.getElementById('contact-form');
   if(!form) return;
   const button = form.querySelector('button'); const ok = form.querySelector('.ok');
+  const params = new URLSearchParams(window.location.search);
+  const askedProduct = (params.get('product') || '').slice(0, 300);
+  const askedQuestion = (params.get('question') || '').slice(0, 4000);
+  if(askedQuestion && form.elements.message && !form.elements.message.value){
+    form.elements.message.value = (askedProduct ? 'Product: ' + askedProduct + '\n\n' : '') + askedQuestion;
+    form.elements.message.focus();
+  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault(); button.disabled = true; button.textContent = ''+ui('Sending...')+'';
     try {
@@ -847,11 +854,13 @@ function initQandA(){
     const text = questionEl.value.trim();
     const handle = productEl.value;
     if(!text || !handle) return;
-    const qs = JSON.parse(localStorage.getItem(qaKey(handle)) || '[]');
-    qs.unshift({ text, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) });
-    localStorage.setItem(qaKey(handle), JSON.stringify(qs.slice(0, 20)));
+    const picked = PRODUCTS.find(p => p.handle === handle);
     questionEl.value = '';
-    renderQuestions();
+    // Questions are sent through the contact form so the store owner receives them by email.
+    const target = new URL((typeof R === 'string' ? R : '') + 'contact.html', window.location.href);
+    target.searchParams.set('product', picked ? picked.title : handle);
+    target.searchParams.set('question', text);
+    window.location.href = target.toString();
   });
 
   optionsForCategory(presetCategory);
