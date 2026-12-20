@@ -449,7 +449,15 @@
     return provisional;
   }
 
+  const translationCache = new Map();
   function translateString(value) {
+    if (translationCache.has(value)) return translationCache.get(value);
+    const translated = translateUncached(value);
+    if (translationCache.size > 5000) translationCache.clear();
+    translationCache.set(value, translated);
+    return translated;
+  }
+  function translateUncached(value) {
     if (!value.trim()) return value;
     const exact = translations[value.trim()] || Object.entries(translations).find(([key]) => key.toLowerCase() === value.trim().toLowerCase())?.[1];
     if (exact) return value.replace(value.trim(), exact);
@@ -483,7 +491,13 @@
     return next;
   }
 
+  let pageObserver;
   function applyTranslations() {
+    pageObserver?.disconnect();
+    try { applyPageTranslations(); }
+    finally { pageObserver?.observe(document.body || document.documentElement, { childList: true, subtree: true }); }
+  }
+  function applyPageTranslations() {
     const korean = getLanguage() === 'ko';
     document.documentElement.lang = korean ? 'ko' : 'en';
     document.querySelectorAll('[data-en][data-ko]').forEach(node=>{const next=node.getAttribute(korean?'data-ko':'data-en');if(next!==null&&node.textContent.trim()!==next)node.textContent=next;});
@@ -631,12 +645,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSwitcher);
   else mountSwitcher();
   let scheduled = false;
-  new MutationObserver((records) => {
+  pageObserver = new MutationObserver((records) => {
     // Ignore our own text and attribute translations. React/catalog insertions
     // still get translated, without rescanning the entire page on every edit.
     if (!records.some(record => record.type === 'childList' && record.addedNodes.length)) return;
     if (scheduled) return;
     scheduled = true;
-    queueMicrotask(() => { scheduled = false; applyTranslations(); });
-  }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+    requestAnimationFrame(() => { scheduled = false; applyTranslations(); });
+  });
+  pageObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
