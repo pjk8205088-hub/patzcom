@@ -35,6 +35,7 @@ import {
   createStripeCheckoutSession,
   getPaymentConfig,
   retrieveStripeCheckoutSession,
+  refundPayPalOrder,
 } from './lib/payment-api.mjs';
 import { sendOrderConfirmation, sendShippedNotice, sendSellerNewOrder, orderMailConfigured } from './lib/order-mail.mjs';
 import { setOrderBuyer, claimOrderEmail, releaseOrderEmail, getOrderById, setOrderSettlement, addOrderRefund } from './lib/postgres.mjs';
@@ -718,6 +719,20 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return json(res, 400, { error: error.message });
     }
+  }
+
+  const adminRefundMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)\/refund$/);
+  if (adminRefundMatch && req.method === 'POST') {
+    if (!adminSession) return json(res, 401, { error: 'Admin login required' });
+    let origin;
+    try { origin = new URL(req.headers.origin); } catch { return json(res, 403, { error: 'Same-origin request required' }); }
+    if (origin.host !== req.headers.host || req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'Cross-site request rejected' });
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return json(res, 415, { error: 'JSON required' });
+    try {
+      const body = JSON.parse(await readBody(req, 1000) || '{}');
+      if (body.confirm !== 'FULL_REFUND') return json(res, 400, { error: 'Full refund confirmation required.' });
+      return json(res, 200, { ok: true, order: await refundPayPalOrder(adminRefundMatch[1]) });
+    } catch (error) { return json(res, 400, { error: error.message }); }
   }
 
   if (pathname === '/api/admin/ebay/refresh' && req.method === 'POST') {
